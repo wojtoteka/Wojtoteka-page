@@ -661,7 +661,11 @@
     --gap: 10px;
 }
 
-/* Zrzut z gry w swoich proporcjach: półka ma przez to karty różnej wysokości. */
+/*
+ * Zrzut z gry w swoich proporcjach: półka ma przez to karty różnej wysokości.
+ * .shot przycina zrzut, który na przypiętej półce jest powiększony i przesuwa
+ * się w ramce (paralaksa, [data-parallax] w Shelf.tsx).
+ */
 .shot {
     display: block;
     overflow: hidden;
@@ -674,16 +678,6 @@
     height: auto;
     filter: grayscale(0.85) contrast(1.05);
     transition: filter 0.5s ease;
-}
-
-/*
- * Paralaksa na przypiętej półce: zrzut jest lekko powiększony i przesuwa się
- * w ramce wolniej niż karta. --shelf-x (od -1 do 1, ustawia Shelf.tsx) mówi,
- * jak daleko karta jest od punktu skupienia. Zapas powiększenia (5% z każdej
- * strony) jest większy niż przesunięcie (4%), więc brzegi zrzutu nie wychodzą.
- */
-[data-pinned] .cover img {
-    transform: translate3d(calc(var(--shelf-x, 0) * -4%), 0, 0) scale(1.1);
 }
 
 /*

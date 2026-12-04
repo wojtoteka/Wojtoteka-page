@@ -42,8 +42,14 @@
     display: block;
     height: 100%;
     background: var(--volt);
-    transform: scaleX(var(--shelf-p, 0));
+    transform: scaleX(0);
     transform-origin: left;
+    will-change: transform;
+}
+
+/* Warstwy paralaksy przesuwa karta graficzna, bez malowania ich od nowa. */
+.outer[data-pinned] [data-parallax] {
+    will-change: transform;
 }
 
 /* Telefon, bardzo niskie okno i ograniczony ruch: zwykły pasek przewijany palcem. */
