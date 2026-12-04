@@ -31,6 +31,10 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * pierwsza karta, a na końcu ostatnia. W trakcie przewijania i dopóki tor
  * jedzie, ma [data-scrolling] i nie reaguje na kursor: karty przejeżdżające
  * pod stojącą myszką nie migają po kolei efektem najechania.
+ *
+ * Przypięta półka ma [data-pinned], a każda karta dostaje --shelf-x: odległość
+ * od punktu skupienia w szerokościach ekranu (od -1 do 1). Strona używa jej
+ * do paralaksy zrzutów w ramkach.
  */
 export function Shelf({ children, head }: { children: React.ReactNode; head: React.ReactNode }) {
     const outerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +57,8 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
         let idle = 0;
         /** Środek każdej karty w px od lewej krawędzi toru (bez przesunięcia). */
         let centers: number[] = [];
+        /** Ostatnio ustawione --shelf-x, żeby nie zapisywać tych samych wartości co klatkę. */
+        let shifts: string[] = [];
         let active = -1;
 
         const setActive = (index: number) => {
@@ -73,6 +79,9 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
             let nearest = 0;
             centers.forEach((center, i) => {
                 if (Math.abs(center - focus) < Math.abs(centers[nearest] - focus)) nearest = i;
+                const shift = clamp((center - focus) / window.innerWidth, -1, 1).toFixed(3);
+                if (shift !== shifts[i]) cards[i].style.setProperty('--shelf-x', shift);
+                shifts[i] = shift;
             });
             setActive(nearest);
         };
@@ -106,10 +115,13 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
         };
 
         const measure = () => {
+            outer.toggleAttribute('data-pinned', media.matches);
             if (!media.matches) {
                 outer.style.height = '';
                 track.style.transform = '';
                 track.removeAttribute('data-scrolling');
+                cards.forEach(card => card.style.removeProperty('--shelf-x'));
+                shifts = [];
                 distance = 0;
                 setActive(-1);
                 return;

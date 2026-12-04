@@ -662,12 +662,28 @@
 }
 
 /* Zrzut z gry w swoich proporcjach: półka ma przez to karty różnej wysokości. */
+.shot {
+    display: block;
+    overflow: hidden;
+    background: var(--graphite);
+    transition: transform 0.6s var(--ease);
+}
+
 .cover img {
     width: 100%;
     height: auto;
-    background: var(--graphite);
     filter: grayscale(0.85) contrast(1.05);
-    transition: filter 0.5s ease, transform 0.6s var(--ease);
+    transition: filter 0.5s ease;
+}
+
+/*
+ * Paralaksa na przypiętej półce: zrzut jest lekko powiększony i przesuwa się
+ * w ramce wolniej niż karta. --shelf-x (od -1 do 1, ustawia Shelf.tsx) mówi,
+ * jak daleko karta jest od punktu skupienia. Zapas powiększenia (5% z każdej
+ * strony) jest większy niż przesunięcie (4%), więc brzegi zrzutu nie wychodzą.
+ */
+[data-pinned] .cover img {
+    transform: translate3d(calc(var(--shelf-x, 0) * -4%), 0, 0) scale(1.1);
 }
 
 /*
@@ -678,9 +694,12 @@
     --gap: 16px;
 }
 
+.cart:is(:hover, :focus-visible, [data-active]) .shot {
+    transform: rotate(var(--tilt));
+}
+
 .cart:is(:hover, :focus-visible, [data-active]) .cover img {
     filter: none;
-    transform: rotate(var(--tilt));
 }
 
 /* Na dotyku nie ma najechania, więc zrzuty od razu są w kolorze. */
