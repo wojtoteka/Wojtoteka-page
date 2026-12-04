@@ -279,7 +279,9 @@ export default async function HomePage() {
                                 <span>{game.platform === 'web' ? 'Przeglądarka' : 'Android'}</span>
                             </span>
                             <span className={`v2-frame ${styles.cover}`}>
-                                <img src={game.shot.src} alt="" width={game.shot.width} height={game.shot.height} loading="lazy" />
+                                <span className={styles.shot}>
+                                    <img src={game.shot.src} alt="" width={game.shot.width} height={game.shot.height} loading="lazy" />
+                                </span>
                             </span>
                             <span className={styles.cartTitle}>{game.title}</span>
                         </Link>
