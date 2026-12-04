@@ -6,7 +6,8 @@ import styles from './Shelf.module.css';
 /**
  * Półka przypięta do ekranu: przewijanie w dół przesuwa tor z grami w bok.
  * Wysokość sekcji = ekran + długość toru, więc pionowy scroll "zużywa się"
- * dokładnie na przejechanie całej półki. Na telefonie zwykłe przewijanie w bok.
+ * dokładnie na przejechanie całej półki. Na telefonie i w bardzo niskim oknie
+ * (karty by się nie zmieściły) zwykłe przewijanie w bok.
  */
 export function Shelf({ children, head }: { children: React.ReactNode; head: React.ReactNode }) {
     const outerRef = useRef<HTMLDivElement>(null);
@@ -17,7 +18,7 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
         const track = trackRef.current;
         if (!outer || !track) return;
 
-        const media = window.matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
+        const media = window.matchMedia('(min-width: 900px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)');
         let distance = 0;
         let frame = 0;
 

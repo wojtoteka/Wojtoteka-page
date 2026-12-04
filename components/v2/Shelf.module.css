@@ -1,5 +1,7 @@
 .outer {
     position: relative;
+    /* Odstęp między nagłówkiem, torem i paskiem. Karty liczą z niego swoją wysokość. */
+    --shelf-gap: clamp(28px, 4vh, 48px);
 }
 
 .pin {
@@ -8,7 +10,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: clamp(28px, 4vh, 48px);
+    gap: var(--shelf-gap);
     height: 100svh;
     padding-top: var(--head-h);
     overflow: hidden;
@@ -38,8 +40,8 @@
     transform-origin: left;
 }
 
-/* Telefon i ograniczony ruch: zwykły pasek przewijany palcem. */
-@media (max-width: 899px), (prefers-reduced-motion: reduce) {
+/* Telefon, bardzo niskie okno i ograniczony ruch: zwykły pasek przewijany palcem. */
+@media (max-width: 899px), (max-height: 539px), (prefers-reduced-motion: reduce) {
     .pin {
         position: static;
         height: auto;

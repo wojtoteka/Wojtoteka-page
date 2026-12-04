@@ -573,6 +573,10 @@
 
 .shelf {
     border-top: 1px solid var(--line);
+    /* Rozmiar napisu GRY i tytułów kart rośnie z szerokością, ale niski ekran go hamuje. */
+    --h2: clamp(3.5rem, min(9vw, 13vh), 9rem);
+    --title: clamp(1.375rem, min(1.6vw + 0.6rem, 4.4vh), 2.25rem);
+    --title-line: calc(0.95 * var(--title));
 }
 
 .shelfHead {
@@ -587,7 +591,7 @@
 }
 
 .shelfHead .h2 {
-    font-size: clamp(3.5rem, 9vw, 9rem);
+    font-size: var(--h2);
     white-space: nowrap;
 }
 
@@ -602,31 +606,44 @@
     }
 }
 
+/*
+ * Karta mieści się w wysokości półki. --room to miejsce na tor: ekran bez paska
+ * strony, napisu GRY, odstępów półki (--shelf-gap z Shelf.module.css) i 55 px
+ * na etykietę [08], pasek postępu i oddech. Szerokość karty to najmniejsza z:
+ * udziału w szerokości ekranu i szerokości, przy której zrzut (poziomy najwyżej
+ * 16:10, pionowy 3:4) razem z marginesem, numerem i tytułem zmieści się w --room.
+ * 50 px to wiersz z numerem i dwa odstępy w karcie.
+ */
 .cart {
+    --room: calc(100svh - var(--head-h) - 0.88 * var(--h2) - 2 * var(--shelf-gap, 28px) - 55px);
     flex: none;
+    align-self: flex-start;
     display: grid;
     gap: 16px;
-    width: clamp(260px, 28vw, 480px);
+    width: clamp(220px, min(28vw, (var(--room) - 50px - 2 * var(--title-line)) / 0.625), 480px);
     text-decoration: none;
 }
 
-/* Okładki różnej szerokości i na różnej wysokości, żeby półka nie była równym rzędem. */
+/*
+ * Okładki różnej szerokości i na różnej wysokości, żeby półka nie była równym rzędem.
+ * Schodki robi margines, nie przesunięcie: tor liczy go do swojej wysokości,
+ * więc żadna karta nie wjedzie na pasek postępu. Wąska karta zostawia miejsce
+ * na trzy linie tytułu.
+ */
 .cart:nth-child(3n + 1) {
-    width: clamp(300px, 36vw, 620px);
+    width: clamp(240px, min(36vw, (var(--room) - 5vh - 50px - 2 * var(--title-line)) / 0.625), 620px);
+    margin-top: 5vh;
 }
 
 .cart:nth-child(3n + 2) {
-    width: clamp(240px, 24vw, 400px);
-    transform: translateY(9vh);
+    width: clamp(200px, min(24vw, (var(--room) - 12vh - 50px - 3 * var(--title-line)) / 0.625), 400px);
+    margin-top: 12vh;
 }
 
-.cart:nth-child(3n) {
-    transform: translateY(-5vh);
-}
-
-/* Pionowy zrzut (Rope Climber): wąska karta, żeby nie wystawała poza ekran. */
+/* Pionowy zrzut (Rope Climber): wąska karta prawie u góry, żeby nie wystawała poza półkę. */
 .cart[data-tall] {
-    width: clamp(200px, 17vw, 300px);
+    width: clamp(140px, min(17vw, (var(--room) - 2vh - 50px - 3 * var(--title-line)) / 1.34), 300px);
+    margin-top: 2vh;
 }
 
 .cartTop {
@@ -673,7 +690,7 @@
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 900;
-    font-size: clamp(1.375rem, 1.6vw + 0.6rem, 2.25rem);
+    font-size: var(--title);
     line-height: 0.95;
     letter-spacing: -0.015em;
     text-transform: uppercase;
@@ -688,7 +705,7 @@
     .cart,
     .cart:nth-child(n) {
         width: min(78vw, 360px);
-        transform: none;
+        margin-top: 0;
     }
 
     .cart[data-tall] {
