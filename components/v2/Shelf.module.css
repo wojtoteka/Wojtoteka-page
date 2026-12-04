@@ -25,6 +25,11 @@
     will-change: transform;
 }
 
+/* W trakcie przewijania karty nie łapią kursora (patrz Shelf.tsx). */
+.track[data-scrolling] {
+    pointer-events: none;
+}
+
 .progress {
     width: min(100% - 2 * var(--gutter), var(--page));
     margin-inline: auto;

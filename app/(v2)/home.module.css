@@ -670,11 +670,15 @@
     transition: filter 0.5s ease, transform 0.6s var(--ease);
 }
 
-.cart:hover .cover {
+/*
+ * Wyróżniona karta: ta przy punkcie skupienia półki ([data-active], ustawia
+ * Shelf.tsx), wskazana myszką albo zaznaczona klawiaturą.
+ */
+.cart:is(:hover, :focus-visible, [data-active]) .cover {
     --gap: 16px;
 }
 
-.cart:hover .cover img {
+.cart:is(:hover, :focus-visible, [data-active]) .cover img {
     filter: none;
     transform: rotate(var(--tilt));
 }
@@ -697,7 +701,7 @@
     transition: color 0.3s ease;
 }
 
-.cart:hover .cartTitle {
+.cart:is(:hover, :focus-visible, [data-active]) .cartTitle {
     color: var(--volt);
 }
 
