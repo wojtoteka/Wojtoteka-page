@@ -3,11 +3,15 @@
 import { useEffect, useRef } from 'react';
 import styles from './Shelf.module.css';
 
+/** Ile pikseli w bok na piksel przewinięcia w dół. */
+const SPEED = 1.5;
+
 /**
  * Półka przypięta do ekranu: przewijanie w dół przesuwa tor z grami w bok.
- * Wysokość sekcji = ekran + długość toru, więc pionowy scroll "zużywa się"
- * dokładnie na przejechanie całej półki. Na telefonie i w bardzo niskim oknie
- * (karty by się nie zmieściły) zwykłe przewijanie w bok.
+ * Tor jedzie SPEED razy szybciej niż strona, więc wysokość sekcji to ekran
+ * + długość toru / SPEED: pionowy scroll "zużywa się" dokładnie na przejechanie
+ * całej półki, a sekcja nie ciągnie się przez kilka ekranów. Na telefonie
+ * i w bardzo niskim oknie (karty by się nie zmieściły) zwykłe przewijanie w bok.
  *
  * Karta najbliżej punktu skupienia dostaje [data-active] (kolor, obrót).
  * Punkt jedzie od 30% do 70% szerokości ekranu, więc na początku aktywna jest
@@ -26,7 +30,9 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
 
         const media = window.matchMedia('(min-width: 900px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)');
         const cards = Array.from(track.children) as HTMLElement[];
+        /** Długość toru w bok i długość przewijania w dół, która ją przejeżdża. */
         let distance = 0;
+        let scroll = 0;
         let frame = 0;
         let idle = 0;
         /** Środek każdej karty w px od lewej krawędzi toru (bez przesunięcia). */
@@ -43,7 +49,7 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
         const update = () => {
             frame = 0;
             if (!media.matches || distance <= 0) return;
-            const progress = Math.min(1, Math.max(0, -outer.getBoundingClientRect().top / distance));
+            const progress = Math.min(1, Math.max(0, -outer.getBoundingClientRect().top / scroll));
             const x = -progress * distance;
             track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
             outer.style.setProperty('--shelf-p', progress.toFixed(3));
@@ -65,7 +71,8 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
                 return;
             }
             distance = Math.max(0, track.scrollWidth - window.innerWidth);
-            outer.style.height = `${window.innerHeight + distance}px`;
+            scroll = distance / SPEED;
+            outer.style.height = `${window.innerHeight + scroll}px`;
             centers = cards.map(card => card.offsetLeft + card.offsetWidth / 2);
             update();
         };

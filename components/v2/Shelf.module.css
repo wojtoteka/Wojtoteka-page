@@ -21,7 +21,8 @@
     align-items: center;
     gap: clamp(40px, 5vw, 88px);
     width: max-content;
-    padding-inline: var(--gutter) 22vw;
+    /* Zapas na końcu: ostatnia karta zatrzymuje się przy punkcie skupienia, nie przy krawędzi. */
+    padding-inline: var(--gutter) 14vw;
     will-change: transform;
 }
 
