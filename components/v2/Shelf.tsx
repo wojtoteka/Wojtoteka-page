@@ -43,6 +43,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * warstwy paralaksy), ustawiane wprost na elementach, które mają własne warstwy
  * (will-change). Przeglądarka nie przelicza wtedy stylów reszty półki i nic
  * nie maluje od nowa: przesuwa gotowe warstwy na karcie graficznej.
+ * Zrzuty z loading="lazy" w przyciętym torze wczytywałyby się dopiero, gdy
+ * karta wjedzie na ekran (szare pole i skok w trakcie ruchu), więc ekran
+ * przed półką wczytujemy i dekodujemy wszystkie obrazki toru.
  */
 export function Shelf({ children, head }: { children: React.ReactNode; head: React.ReactNode }) {
     const outerRef = useRef<HTMLDivElement>(null);
@@ -156,6 +159,19 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
             if (!frame) frame = requestAnimationFrame(tick);
         };
 
+        const preload = new IntersectionObserver(
+            entries => {
+                if (!entries.some(entry => entry.isIntersecting)) return;
+                preload.disconnect();
+                track.querySelectorAll('img').forEach(img => {
+                    img.loading = 'eager';
+                    img.decode().catch(() => {});
+                });
+            },
+            { rootMargin: '100% 0px' }
+        );
+        preload.observe(outer);
+
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(track);
@@ -163,6 +179,7 @@ export function Shelf({ children, head }: { children: React.ReactNode; head: Rea
         window.addEventListener('scroll', schedule, { passive: true });
         media.addEventListener('change', measure);
         return () => {
+            preload.disconnect();
             observer.disconnect();
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', schedule);
