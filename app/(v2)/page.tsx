@@ -280,7 +280,7 @@ export default async function HomePage() {
                             </span>
                             <span className={`v2-frame ${styles.cover}`}>
                                 <span className={styles.shot}>
-                                    <img src={game.shot.src} alt="" width={game.shot.width} height={game.shot.height} loading="lazy" />
+                                    <img src={game.shot.src} alt="" width={game.shot.width} height={game.shot.height} loading="lazy" data-parallax />
                                 </span>
                             </span>
                             <span className={styles.cartTitle}>{game.title}</span>
