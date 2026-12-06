@@ -252,7 +252,8 @@
         padding-block: 14px 10px;
         font-family: var(--font-display);
         font-stretch: 125%;
-        font-size: clamp(2.5rem, 12vw, 4rem);
+        /* "SKRACACZ" ma ok. 7,3 em, a obok stoi numer z odstępem (ok. 30 px). Przy 12vw ucinało ostatnią literę. */
+        font-size: clamp(2rem, (100vw - 2 * var(--gutter) - 32px) / 7.5, 4rem);
         font-weight: 900;
         line-height: 1;
         letter-spacing: -0.01em;

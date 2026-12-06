@@ -1,6 +1,11 @@
 import type { CSSProperties } from 'react';
 import styles from './SystemPage.module.css';
 
+/** Szerokość napisu w em: cyfry są wąskie, litery (zwłaszcza W, K, M) szersze. */
+function codeWidth(code: string) {
+    return [...code].reduce((sum, char) => sum + (/\d/.test(char) ? 0.86 : 0.97), 0);
+}
+
 /**
  * Strona przerwy (budowa, wkrótce) w nowym stylu: etykieta HUD, wielki kod
  * konturem z linią skanu, pod nim tekst i przyciski. Ten sam motyw co 503.
@@ -24,7 +29,12 @@ export function SystemPage({
                 <b>[{label}]</b> Wojtoteka
             </p>
 
-            <p className={styles.code} aria-hidden="true" style={{ '--chars': code.length } as CSSProperties}>
+            <p
+                className={styles.code}
+                aria-hidden="true"
+                data-marks={/[ÓŚŹŻĆŃóśźżćń]/.test(code) || undefined}
+                style={{ '--width': codeWidth(code) } as CSSProperties}
+            >
                 {code}
             </p>
 

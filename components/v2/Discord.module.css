@@ -5,7 +5,8 @@
 .section {
     display: grid;
     gap: clamp(28px, 4vw, 48px);
-    padding-top: clamp(80px, 10vw, 140px);
+    /* Odstęp na dole: karta nie siedzi na linii, od której zaczyna się sekcja Gry. */
+    padding-block: clamp(80px, 10vw, 140px) clamp(48px, 6vw, 96px);
 }
 
 .head {
@@ -111,6 +112,7 @@
 
 .avatar {
     position: relative;
+    align-self: start;
     width: var(--av);
     aspect-ratio: 1;
 }
@@ -145,10 +147,12 @@
     transition: background-color 0.4s ease;
 }
 
+/* Awatar wchodzi na baner na 0,4 swojej wysokości: nazwa zaczyna się niżej, więc nie zahacza o baner. */
 .who {
     display: grid;
     gap: 4px;
     min-width: 0;
+    margin-top: calc(var(--av) * 0.4 + 10px);
     padding-bottom: 8px;
 }
 
@@ -156,8 +160,9 @@
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 900;
-    /* "WOJTOTEKA" ma ok. 8,3 em, a obok stoi awatar: 6,6cqi mieści się od telefonu po desktop. */
-    font-size: min(2.5rem, 6.6cqi);
+    /* "WOJTOTEKA" ma ok. 8,3 em. Trzeci warunek to miejsce obok awatara (marginesy karty i odstęp 18 px):
+       na wąskim telefonie awatar ma stałe minimum, więc sam 6,6cqi nie wystarczał. */
+    font-size: min(2.5rem, 6.6cqi, (100cqi - var(--av) - 2 * clamp(20px, 6cqi, 32px) - 18px) / 8.6);
     line-height: 0.95;
     letter-spacing: -0.01em;
     text-transform: uppercase;

@@ -69,7 +69,12 @@ function Stage({ game, index }: { game: Game; index: number }) {
                 </figure>
 
                 <div className={styles.copy}>
-                    <h2 id={titleId} className={styles.stageTitle} data-long={game.title.length > 14 || undefined}>
+                    <h2
+                        id={titleId}
+                        className={styles.stageTitle}
+                        data-long={game.title.length > 14 || undefined}
+                        style={{ '--word': Math.max(...game.title.split(' ').map(word => word.length)) } as CSSProperties}
+                    >
                         {game.title}
                     </h2>
                     {game.about && <p className={styles.about}>{game.about}</p>}

@@ -182,9 +182,4 @@
     .cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    /* Na telefonie miejsce na pigułkę statusu, żeby nie zasłaniała stopki. */
-    .legal {
-        padding-bottom: 88px;
-    }
 }

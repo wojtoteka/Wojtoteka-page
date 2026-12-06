@@ -54,10 +54,11 @@
 
 /* Telefon, bardzo niskie okno i ograniczony ruch: zwykły pasek przewijany palcem. */
 @media (max-width: 899px), (max-height: 539px), (prefers-reduced-motion: reduce) {
+    /* Odstęp od górnej linii sekcji: bez niego etykieta [08] siedziała na samej kresce. */
     .pin {
         position: static;
         height: auto;
-        padding-top: 0;
+        padding-top: clamp(56px, 12vw, 96px);
         overflow: visible;
     }
 

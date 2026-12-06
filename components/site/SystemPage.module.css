@@ -13,7 +13,7 @@
     font-family: var(--font-display);
     font-stretch: 125%;
     font-weight: 900;
-    font-size: min(calc(100cqi / (var(--chars) * 0.86)), 30rem);
+    font-size: min(calc(100cqi / var(--width)), 30rem);
     line-height: 0.82;
     letter-spacing: -0.04em;
     white-space: nowrap;
@@ -31,6 +31,15 @@
     background: var(--volt);
     box-shadow: 0 0 24px 4px rgb(244 211 60 / 0.35);
     animation: scan 3.2s ease-in-out infinite alternate;
+}
+
+/* Kreska nad Ó wystaje ponad wiersz (interlinia 0,82), a overflow: hidden ją ucinał. */
+.code[data-marks] {
+    padding-top: 0.16em;
+}
+
+.code[data-marks]::after {
+    top: 0.16em;
 }
 
 @keyframes scan {

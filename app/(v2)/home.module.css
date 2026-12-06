@@ -564,7 +564,8 @@
 }
 
 .h2 {
-    font-size: clamp(2.75rem, 7vw, 7.5rem);
+    /* Na 320 px "WSZYSTKO" przy 2,75rem wychodziło poza ekran: dolna granica maleje do 11,5vw. */
+    font-size: clamp(min(2.75rem, 11.5vw), 7vw, 7.5rem);
     line-height: 0.88;
     text-transform: uppercase;
 }
@@ -718,15 +719,18 @@
     color: var(--volt);
 }
 
+/* Pasek przewijany palcem: karty na środku w pionie, a pionowa karta węższa,
+   bo to ona wyznacza wysokość paska i zostawiała dziurę pod pozostałymi. */
 @media (max-width: 899px) {
     .cart,
     .cart:nth-child(n) {
+        align-self: center;
         width: min(78vw, 360px);
         margin-top: 0;
     }
 
     .cart[data-tall] {
-        width: min(48vw, 220px);
+        width: min(40vw, 180px);
     }
 }
 
