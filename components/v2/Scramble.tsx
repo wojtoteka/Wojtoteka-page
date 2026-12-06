@@ -3,8 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 
 const GLYPHS = 'ABCDEFGHIJKLMNOPRSTUWXYZ0123456789#%&*+=/<>';
-// Liczby losują same cyfry: litery są szersze i tekst skakałby na boki.
+// Cyfry losują same cyfry: litery są szersze i liczba skakałaby na boki.
 const DIGITS = '0123456789';
+
+// Spacje i znaki takie jak $ , . zostają na miejscu, żeby szerokość tekstu się nie zmieniała.
+function randomFor(char: string) {
+    if (/\d/.test(char)) return DIGITS[Math.floor(Math.random() * DIGITS.length)];
+    if (/\p{L}/u.test(char)) return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+    return char;
+}
 
 /**
  * Tekst, który "dekoduje się" z losowych znaków, litera po literze od lewej.
@@ -36,7 +43,6 @@ export function Scramble({
         let frame = 0;
         let timer = 0;
         let lastSwap = 0;
-        const pool = /^\d+$/.test(text) ? DIGITS : GLYPHS;
 
         const run = () => {
             cancelAnimationFrame(frame);
@@ -53,8 +59,7 @@ export function Scramble({
                     const solved = Math.floor(progress * text.length);
                     let next = '';
                     for (let i = 0; i < text.length; i++) {
-                        const char = text[i];
-                        next += i < solved || char === ' ' ? char : pool[Math.floor(Math.random() * pool.length)];
+                        next += i < solved ? text[i] : randomFor(text[i]);
                     }
                     setShown(next);
                 }

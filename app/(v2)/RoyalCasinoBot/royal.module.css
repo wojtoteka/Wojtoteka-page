@@ -256,6 +256,7 @@
     font-size: min(4rem, 3.3cqi);
     line-height: 1;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
@@ -285,8 +286,9 @@
         grid-column: 1 / -1;
     }
 
+    /* minmax(0, 1fr): kolumny nie rosną, gdy losowane cyfry są szersze, więc kreski stoją w miejscu. */
     .stats {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .stats div:first-child {
