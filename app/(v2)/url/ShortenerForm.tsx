@@ -123,7 +123,7 @@ export function ShortenerForm() {
                 <input id="website" name="website" tabIndex={-1} autoComplete="off" />
             </div>
 
-            <div aria-live="polite">
+            <div aria-live="polite" className={styles.live}>
                 {error && (
                     <p className={styles.status} data-kind="error">
                         <span className={styles.statusTag}>Nie skrócono</span>
