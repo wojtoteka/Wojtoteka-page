@@ -12,6 +12,7 @@ import { getAnnouncementsFor, type Announcement } from '@/lib/site';
 import { concerns, parseServers } from '@/lib/status-api';
 import { plural } from '@/lib/client/format';
 import { getStatus, isConfigured, sortMonitors, type StatusDay, type StatusLoad, type StatusMonitor, type StatusSnapshot } from '@/lib/hetrix';
+import { previewSnapshot } from '@/lib/status-preview';
 import styles from './status.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -205,14 +206,12 @@ function MonitorCard({ monitor, index, notices }: { monitor: StatusMonitor; inde
 
 function Incidents({ snapshot }: { snapshot: StatusSnapshot }) {
     return (
-        <section className={styles.incidents} aria-labelledby="przerwy">
+        <section className={`${styles.band} ${styles.incidents}`} aria-labelledby="przerwy">
             <div className={styles.sectionHead} data-reveal>
-                <p className="v2-label">
-                    <b>Historia</b> Przerwy w działaniu serwerów
-                </p>
-                <h2 id="przerwy" className={styles.h2}>
-                    Ostatnie <span className="v2-outline">przerwy</span>
+                <h2 id="przerwy" className="v2-label">
+                    <b>[Historia]</b> Ostatnie przerwy
                 </h2>
+                <p className={styles.sectionNote}>Każda przerwa w działaniu serwerów, od najnowszej. Prace techniczne są oznaczone.</p>
             </div>
             {snapshot.incidents.length === 0 ? (
                 <p className={styles.empty}>Nie było żadnych przerw.</p>
@@ -240,8 +239,10 @@ function Incidents({ snapshot }: { snapshot: StatusSnapshot }) {
 function Head({ title, line, tone, note }: { title: string; line: string; tone?: string; note: string }) {
     const [first, ...others] = title.toUpperCase().split(' ');
     const rest = others.join(' ');
+    // Najdłuższy wiersz w znakach (drugi ma wcięcie): napis wypełnia kolumnę, ale się w niej mieści.
+    const chars = Math.max(first.length, rest.length + 0.6);
     return (
-        <header className={styles.head} data-tone={tone}>
+        <header className={styles.head} data-tone={tone} style={{ '--chars': chars } as CSSProperties}>
             <p className="v2-label">
                 <b>Status</b>
                 <Scramble text={note} delay={200} />
@@ -272,7 +273,10 @@ export default async function StatusPage() {
     // Oznaczenie na karcie serwera tylko dla ogłoszeń przypisanych do serwerów; ogólne dotyczą wszystkich.
     const noticesFor = (name: string) => announcements.filter(a => a.serverList.length > 0 && concerns(a.serverList, name));
 
-    if (!isConfigured()) {
+    // Podgląd bez klucza HetrixTools pokazuje przykładowe dane zamiast komunikatu.
+    const preview = process.env.WOJTOTEKA_PREVIEW === '1' && !isConfigured();
+
+    if (!isConfigured() && !preview) {
         return (
             <div className="wrap">
                 <AutoRefresh seconds={60} />
@@ -284,7 +288,7 @@ export default async function StatusPage() {
 
     let snapshot: StatusSnapshot;
     try {
-        snapshot = await getStatus();
+        snapshot = preview ? previewSnapshot() : await getStatus();
     } catch (error) {
         console.error('Status:', (error as Error).message);
         return (
@@ -311,12 +315,38 @@ export default async function StatusPage() {
         <div className="wrap">
             <AutoRefresh seconds={60} />
 
-            <Head
-                title={summary?.title ?? 'Status usług'}
-                line={`${summary ? summary.line : 'Nie ma jeszcze żadnych serwerów do pokazania.'} Strona odświeża się sama co minutę.`}
-                tone={summary?.tone}
-                note={`Aktualizacja: ${time(snapshot.fetchedAt / 1000)}`}
-            />
+            {/* Werdykt z lewej, liczby w panelu z prawej: wszystko najważniejsze na pierwszym ekranie. */}
+            <div className={styles.hero} data-alone={monitors.length === 0 || undefined}>
+                <Head
+                    title={summary?.title ?? 'Status usług'}
+                    line={`${summary ? summary.line : 'Nie ma jeszcze żadnych serwerów do pokazania.'} Strona odświeża się sama co minutę.`}
+                    tone={summary?.tone}
+                    note={`Aktualizacja: ${time(snapshot.fetchedAt / 1000)}`}
+                />
+
+                {monitors.length > 0 && (
+                    <dl className={`v2-frame ${styles.stats}`} data-single={single || undefined} data-reveal style={{ '--rd': '150ms' } as CSSProperties}>
+                        <div className={styles.statUptime}>
+                            <dt>{single ? `Dostępność (${DAYS} dni)` : 'Średnia dostępność'}</dt>
+                            <dd>{average !== null ? percent(average) : 'Brak'}</dd>
+                        </div>
+                        {!single && (
+                            <div>
+                                <dt>Serwery</dt>
+                                <dd>{monitors.length}</dd>
+                            </div>
+                        )}
+                        <div>
+                            <dt>Przerwy ({DAYS} dni)</dt>
+                            <dd>{recent}</dd>
+                        </div>
+                        <div>
+                            <dt>Ostatni pomiar</dt>
+                            <dd>{time(snapshot.fetchedAt / 1000)}</dd>
+                        </div>
+                    </dl>
+                )}
+            </div>
 
             {notices}
 
@@ -333,36 +363,10 @@ export default async function StatusPage() {
 
             {monitors.length > 0 && (
                 <>
-                    <dl className={styles.stats} data-single={single || undefined} data-reveal>
-                        {!single && (
-                            <div>
-                                <dt>Serwery</dt>
-                                <dd>{monitors.length}</dd>
-                            </div>
-                        )}
-                        <div className={styles.statUptime}>
-                            <dt>{single ? `Dostępność (${DAYS} dni)` : 'Średnia dostępność'}</dt>
-                            <dd>{average !== null ? percent(average) : 'Brak'}</dd>
-                        </div>
-                        <div>
-                            <dt>Przerwy (ostatnie {DAYS} dni)</dt>
-                            <dd>{recent}</dd>
-                        </div>
-                        <div>
-                            <dt>Ostatni pomiar</dt>
-                            <dd>{time(snapshot.fetchedAt / 1000)}</dd>
-                        </div>
-                    </dl>
-
-                    <section className={styles.servers} aria-labelledby="serwery">
-                        <div className={styles.sectionHead} data-reveal>
-                            <p className="v2-label">
-                                <b>Serwery</b> Dostępność dzień po dniu
-                            </p>
-                            <h2 id="serwery" className={styles.h2}>
-                                Ostatnie <span className="v2-outline">{DAYS} dni</span>
-                            </h2>
-                        </div>
+                    <section className={styles.band} aria-labelledby="serwery">
+                        <h2 id="serwery" className="v2-label" data-reveal>
+                            <b>[Serwery]</b> Ostatnie {DAYS} dni, dzień po dniu
+                        </h2>
                         <ul role="list" className={styles.monitors} data-single={single || undefined}>
                             {monitors.map((monitor, i) => (
                                 <MonitorCard key={monitor.id} monitor={monitor} index={i} notices={noticesFor(monitor.name)} />
