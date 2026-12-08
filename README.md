@@ -98,8 +98,12 @@ npm install
 npm run dev            # tryb deweloperski, domyślnie http://localhost:7000
 npm run build          # build Next.js
 npm start              # produkcyjnie (po npm run build)
+npm run preview        # podgląd bez bazy (po npm run build): same strony publiczne
 npm run typecheck      # kontrola typów
 ```
+
+W podglądzie bez klucza HetrixTools strona `/status` pokazuje przykładowy serwer
+i jedną przerwę z [`lib/status-preview.ts`](lib/status-preview.ts), żeby było widać jej układ.
 
 Build używa webpacka, bo Turbopack nie działa na dyskach exFAT. Plik
 `scripts/exfat-readlink.cjs` poprawia też błąd `readlink` na takich dyskach.
