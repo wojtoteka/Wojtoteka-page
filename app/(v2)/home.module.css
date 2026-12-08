@@ -691,8 +691,9 @@
 
 /*
  * Przy przewijaniu karty dojeżdżają z boków na swoje miejsce (pierwsza z lewej,
- * druga z prawej) i stają, zanim całe wjadą na ekran. Zrzut przesuwa się
- * w ramce przez cały czas, gdy karta jest widoczna.
+ * druga z prawej) i stają, zanim całe wjadą na ekran. Zrzut wjeżdża lekko
+ * powiększony i oddala się do pełnego kadru, zanim dojdzie do środka ekranu,
+ * więc napisy przy krawędziach grafiki nie zostają ucięte.
  */
 @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
@@ -707,10 +708,9 @@
         }
 
         .cover img {
-            scale: 1.1;
-            animation: shelfPan linear both;
+            animation: shelfZoom linear both;
             animation-timeline: view();
-            animation-range: cover 0% cover 100%;
+            animation-range: entry 0% cover 45%;
         }
     }
 }
@@ -721,12 +721,9 @@
     }
 }
 
-@keyframes shelfPan {
+@keyframes shelfZoom {
     from {
-        translate: 4% 0;
-    }
-    to {
-        translate: -4% 0;
+        scale: 1.12;
     }
 }
 
