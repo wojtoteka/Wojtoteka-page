@@ -36,7 +36,7 @@ export const GAMES: Game[] = [
         slug: 'nightdrive',
         title: 'Nightdrive',
         href: 'https://play.google.com/store/apps/details?id=wojtoteka.nightdrive&hl=pl',
-        shot: { src: '/img/gry/ekrany/nightdrive.webp', width: 980, height: 612 },
+        shot: { src: '/img/gry/ekrany/nightdrive.webp', width: 1600, height: 900 },
         logo: { src: '/img/gry/loga/nightdrive.webp', alt: 'Logo Nightdrive: pasiaste słońce nad pustą autostradą w stylu lat 80.' },
         bg: '#1d1030',
         frame: '#ffc79a',
