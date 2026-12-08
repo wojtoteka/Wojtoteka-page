@@ -22,11 +22,11 @@ export interface Game {
 
 export const GAMES: Game[] = [
     {
-        slug: 'fishing-party-2',
-        title: 'Fishing Party 2.0',
+        slug: 'fishing-party',
+        title: 'Fishing Party',
         href: 'https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty&hl=pl',
-        shot: { src: '/img/gry/ekrany/fishing-party-2.webp', width: 1024, height: 500 },
-        logo: { src: '/img/gry/loga/fishing-party-2.webp', alt: 'Logo Fishing Party 2.0: rybak w łódce, a obok paszcza rekina, pixel art', pixel: true },
+        shot: { src: '/img/gry/ekrany/fishing-party.webp', width: 1024, height: 500 },
+        logo: { src: '/img/gry/loga/fishing-party.webp', alt: 'Logo Fishing Party: rybak w łódce, a obok paszcza rekina, pixel art', pixel: true },
         bg: '#073a68',
         frame: '#ffc12e',
         tilt: 2,

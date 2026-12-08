@@ -14,7 +14,7 @@ Strona działa pod adresem https://wojtoteka.ovh. Autor na co dzień zajmuje si�
 
 ## Gry
 
-- [Fishing Party 2.0 na Androida](https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty&hl=pl)
+- [Fishing Party na Androida](https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty&hl=pl)
 - [Nightdrive na Androida](https://play.google.com/store/apps/details?id=wojtoteka.nightdrive&hl=pl)
 
 ## Dokumenty prawne

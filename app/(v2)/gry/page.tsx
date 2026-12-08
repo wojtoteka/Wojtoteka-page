@@ -10,7 +10,7 @@ import styles from './gry.module.css';
 
 export const metadata: Metadata = pageMeta({
     title: 'Gry',
-    description: 'Gry Wojtoteka na Androida: Fishing Party 2.0 i Nightdrive. Obie pobierzesz za darmo z Google Play.',
+    description: 'Gry Wojtoteka na Androida: Fishing Party i Nightdrive. Obie pobierzesz za darmo z Google Play.',
     path: '/gry',
     image: 'gry-android',
 });
