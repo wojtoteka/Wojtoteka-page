@@ -75,6 +75,12 @@ export const PROJECTS: Project[] = [
         about: 'Bot kasynowy na Discorda z 17 grami, wirtualną ekonomią i rankingiem na żywo.',
         tech: ['TypeScript'],
         page: { href: '/RoyalCasinoBot', label: 'Strona bota' }
+    },
+    {
+        name: 'Wojtoteka strona',
+        repo: 'Wojtoteka-page',
+        about: 'Strona o mnie, ta którą właśnie oglądasz.',
+        tech: ['TypeScript', 'Next.js']
     }
 ];
 

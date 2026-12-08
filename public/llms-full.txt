@@ -46,6 +46,10 @@ Polityka prywatności: https://wojtoteka.ovh/RoyalCasinoBot/polityka
 Bot na top.gg: https://top.gg/bot/1432001189150593155
 Kod: https://github.com/Wojtoteka/discord-casino-bot
 
+### Wojtoteka strona
+Ta strona, wojtoteka.ovh. Technologie: TypeScript, Next.js.
+Kod: https://github.com/Wojtoteka/Wojtoteka-page
+
 ## Gry
 
 Lista z grafikami na https://wojtoteka.ovh/gry. Obie gry są na Androida i do pobrania za darmo z Google Play:
