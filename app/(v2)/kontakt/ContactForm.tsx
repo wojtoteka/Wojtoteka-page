@@ -113,7 +113,7 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
                 Wysyłając wiadomość, akceptujesz <Link href="/polityka-prywatnosci">politykę prywatności</Link>.
             </p>
 
-            <div aria-live="polite">
+            <div aria-live="polite" className={styles.live}>
                 {status && (
                     <p className={styles.status} data-kind={status.kind}>
                         <span className={styles.statusTag}>{status.kind === 'error' ? 'Nie wysłano' : 'Wysłano'}</span>

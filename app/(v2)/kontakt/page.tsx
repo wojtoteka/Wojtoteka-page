@@ -22,28 +22,29 @@ const HCAPTCHA_SITE_KEY = process.env.HCAPTCHA_SITE_KEY || 'db90b3e2-841e-418a-b
 
 const EMAIL = 'kontakt@wojtoteka.ovh';
 
+const CHANNELS = [
+    { name: 'Discord', href: PROFILES.discord, note: 'Napisz prywatną wiadomość' },
+    { name: 'GitHub', href: PROFILES.github, note: 'Kod moich projektów' },
+    { name: 'Google Play', href: PROFILES.googlePlay, note: 'Moje gry i aplikacje' }
+];
+
 export default function ContactPage() {
     return (
         <div className="wrap">
-            <header className={styles.head}>
-                <p className="v2-label">
-                    <b>[KONTAKT]</b>
-                    <Scramble text="Kanał otwarty" delay={200} />
-                </p>
-                <h1 className={styles.title} aria-label="Napisz do mnie">
-                    <SplitText text="NAPISZ" />
-                    <SplitText text="DO MNIE" start={6} className={`v2-outline ${styles.titleSecond}`} />
-                </h1>
-                <p className={styles.lead}>Napisz, o co chodzi. Odpowiem na adres email, który podasz w formularzu.</p>
-            </header>
+            {/* Napis i zwykły mail z lewej, formularz w ramce z prawej: wszystko na pierwszym ekranie. */}
+            <div className={styles.hero}>
+                <header className={styles.head}>
+                    <p className="v2-label">
+                        <b>[KONTAKT]</b>
+                        <Scramble text="Kanał otwarty" delay={200} />
+                    </p>
+                    <h1 className={styles.title} aria-label="Napisz do mnie">
+                        <SplitText text="NAPISZ" />
+                        <SplitText text="DO MNIE" start={6} className={`v2-outline ${styles.titleSecond}`} />
+                    </h1>
+                    <p className={styles.lead}>Napisz, o co chodzi. Odpowiem na adres email, który podasz w formularzu.</p>
 
-            <div className={styles.split}>
-                <section aria-label="Formularz kontaktowy" className={styles.formCol} data-reveal>
-                    <ContactForm siteKey={HCAPTCHA_SITE_KEY} />
-                </section>
-
-                <aside className={styles.aside} data-reveal style={{ '--rd': '150ms' } as CSSProperties}>
-                    <div className={styles.mailBox}>
+                    <div className={styles.mailBox} data-reveal style={{ '--rd': '250ms' } as CSSProperties}>
                         <p className="v2-label">
                             <b>[ @ ]</b> Wolisz zwykłego maila?
                         </p>
@@ -52,54 +53,54 @@ export default function ContactPage() {
                         </a>
                         <CopyButton text={EMAIL} label="Kopiuj adres" className="btn btn-ghost btn-sm" />
                     </div>
+                </header>
 
-                    <div className={styles.channels}>
-                        <p className="v2-label">
-                            <b>[ + ]</b> Inne kanały
-                        </p>
-                        <ul role="list">
-                            <li>
-                                <a href={PROFILES.discord} target="_blank" rel="noopener">
-                                    <span>Discord</span>
-                                    <span aria-hidden="true">↗</span>
-                                    <span className="sr-only"> (otwiera się w nowej karcie)</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href={PROFILES.github} target="_blank" rel="noopener">
-                                    <span>GitHub</span>
-                                    <span aria-hidden="true">↗</span>
-                                    <span className="sr-only"> (otwiera się w nowej karcie)</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href={PROFILES.googlePlay} target="_blank" rel="noopener">
-                                    <span>Google Play</span>
-                                    <span aria-hidden="true">↗</span>
-                                    <span className="sr-only"> (otwiera się w nowej karcie)</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <ol role="list" className={styles.notes}>
-                        <li>
-                            <h2 className={styles.noteTitle}>Co dzieje się z wiadomością</h2>
-                            <p>
-                                Trafia do mojej skrzynki, a ja dostaję o niej powiadomienie. Twojego adresu używam tylko po to, żeby odpisać.
-                                Szczegóły są w <Link href="/polityka-prywatnosci">polityce prywatności</Link>.
-                            </p>
-                        </li>
-                        <li>
-                            <h2 className={styles.noteTitle}>Masz własną stronę?</h2>
-                            <p>
-                                Taki sam formularz możesz wstawić u siebie. Wiadomości przyjdą do Twojego panelu.{' '}
-                                <Link href="/api">Zobacz dokumentację API</Link>.
-                            </p>
-                        </li>
-                    </ol>
-                </aside>
+                <section aria-label="Formularz kontaktowy" className={`v2-frame ${styles.panel}`} data-reveal style={{ '--rd': '150ms' } as CSSProperties}>
+                    <ContactForm siteKey={HCAPTCHA_SITE_KEY} />
+                </section>
             </div>
+
+            <section className={styles.band} aria-labelledby="kanaly">
+                <h2 id="kanaly" className="v2-label" data-reveal>
+                    <b>[ + ]</b> Inne kanały
+                </h2>
+                <ul role="list" className={styles.channels}>
+                    {CHANNELS.map((channel, i) => (
+                        <li key={channel.name} data-reveal style={{ '--rd': `${i * 100}ms` } as CSSProperties}>
+                            <a href={channel.href} target="_blank" rel="noopener">
+                                <span className={styles.channelName}>
+                                    {channel.name}
+                                    <span aria-hidden="true">↗</span>
+                                </span>
+                                <span className={styles.channelNote}>{channel.note}</span>
+                                <span className="sr-only"> (otwiera się w nowej karcie)</span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section className={styles.band} aria-labelledby="dobrze-wiedziec">
+                <h2 id="dobrze-wiedziec" className="v2-label" data-reveal>
+                    <b>[ ? ]</b> Dobrze wiedzieć
+                </h2>
+                <ol role="list" className={styles.notes}>
+                    <li data-reveal>
+                        <h3 className={styles.noteTitle}>Co dzieje się z wiadomością</h3>
+                        <p>
+                            Trafia do mojej skrzynki, a ja dostaję o niej powiadomienie. Twojego adresu używam tylko po to, żeby odpisać.
+                            Szczegóły są w <Link href="/polityka-prywatnosci">polityce prywatności</Link>.
+                        </p>
+                    </li>
+                    <li data-reveal style={{ '--rd': '100ms' } as CSSProperties}>
+                        <h3 className={styles.noteTitle}>Masz własną stronę?</h3>
+                        <p>
+                            Taki sam formularz możesz wstawić u siebie. Wiadomości przyjdą do Twojego panelu.{' '}
+                            <Link href="/api">Zobacz dokumentację API</Link>.
+                        </p>
+                    </li>
+                </ol>
+            </section>
         </div>
     );
 }
