@@ -69,8 +69,8 @@ server/                Express: nagłówki, blokady, konserwacja, limity, trasy 
   routes/              public.ts, admin.ts, panel.ts, resources.ts
 auth.ts                konfiguracja Auth.js (logowanie admina i konta panelu)
 app/                   strony Next.js
-  (site)/              strona główna, gry, kontakt, API, skracacz, status, polityki
-  (system)/            budowa, wkrótce, niedostępne
+  (v2)/                strona główna, gry, kontakt, API, skracacz, status, polityki
+  (v2-system)/         budowa, wkrótce, niedostępne
   admin/, panel/       panele (logowanie + widoki chronione sesją)
 components/            komponenty React i ich style (*.module.css)
 lib/                   baza, modele, mailer, bezpieczeństwo, skracacz, pliki, gry
