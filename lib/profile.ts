@@ -60,7 +60,8 @@ export const PROJECTS: Project[] = [
         name: 'Fishing Party',
         repo: 'FishingParty_apk',
         about: 'Gra o łowieniu ryb na Androida.',
-        tech: ['Android']
+        tech: ['Android'],
+        page: { href: 'https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty', label: 'Pobierz' }
     },
     {
         name: 'Kajet',
