@@ -34,7 +34,7 @@ export default function Page() {
             <p>Niniejsza Polityka Prywatności dotyczy strony internetowej <strong>wojtoteka.ovh</strong> - formularza kontaktowego, panelu logowania, skracacza linków, udostępniania plików oraz pozostałych funkcji dostępnych bezpośrednio na stronie.</p>
             <p>Aplikacje mobilne i bot Discord dostępne pod marką Wojtoteka mają własne, osobne polityki prywatności, ponieważ przetwarzają inne dane w inny sposób:</p>
             <ul>
-            <li><a href="/polityka-nightdrive">Polityka Prywatności - Night Drive</a></li>
+            <li><a href="/polityka-nightdrive">Polityka Prywatności - Nightdrive</a></li>
             <li><a href="/polityka-fishingparty">Polityka Prywatności - Fishing Party</a></li>
             <li><a href="/RoyalCasinoBot/polityka">Polityka Prywatności - RoyalCasino Bot</a></li>
             </ul>

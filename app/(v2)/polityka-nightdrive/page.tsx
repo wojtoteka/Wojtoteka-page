@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { LegalPage } from '@/components/docs/LegalPage';
 
 export const metadata: Metadata = {
-    title: 'Polityka prywatności: Night Drive',
-    description: 'Polityka prywatności gry Night Drive na Androida: dane lokalne, ranking online i reklamy Google AdMob.',
+    title: 'Polityka prywatności: Nightdrive',
+    description: 'Polityka prywatności gry Nightdrive na Androida: dane lokalne, ranking online i reklamy Google AdMob.',
     alternates: { canonical: '/polityka-nightdrive' }
 };
 
@@ -29,7 +29,7 @@ const TOC = [
 
 export default function Page() {
     return (
-        <LegalPage subject="Night Drive" updated="4 października 2026" toc={TOC}>
+        <LegalPage subject="Nightdrive" updated="4 października 2026" toc={TOC}>
             <h2 id="s1">1. Administrator danych</h2>
             <p>Administratorem Twoich danych osobowych w rozumieniu Rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r. w sprawie ochrony osób fizycznych w związku z przetwarzaniem danych osobowych (RODO) jest:</p>
             <ul>
@@ -38,7 +38,7 @@ export default function Page() {
             <li>Formularz kontaktowy: <a href="/kontakt">wojtoteka.ovh/kontakt</a></li>
             </ul>
             <h2 id="s2">2. Informacje ogólne o aplikacji</h2>
-            <p>Aplikacja <strong>NightDrive</strong> to darmowa gra mobilna dostępna w sklepie Google Play Store. Rozgrywka i Twoje statystyki działają w pełni <strong>lokalnie na urządzeniu</strong> - połączenie z internetem jest wykorzystywane wyłącznie do opcjonalnego globalnego rankingu wyników (sekcja 9) oraz do wyświetlania reklam (sekcja 12).</p>
+            <p>Aplikacja <strong>Nightdrive</strong> to darmowa gra mobilna dostępna w sklepie Google Play Store. Rozgrywka i Twoje statystyki działają w pełni <strong>lokalnie na urządzeniu</strong> - połączenie z internetem jest wykorzystywane wyłącznie do opcjonalnego globalnego rankingu wyników (sekcja 9) oraz do wyświetlania reklam (sekcja 12).</p>
             <div className="notice">
             <p><strong>Kluczowa informacja:</strong> Twoje statystyki gry (rekordy, monety) nigdy nie opuszczają urządzenia. Jedyne dane wysyłane poza urządzenie to: nick i wynik przy dobrowolnym zgłoszeniu do rankingu online oraz standardowe dane techniczne wymagane do wyświetlenia reklamy przez Google AdMob.</p>
             </div>
@@ -99,11 +99,11 @@ export default function Page() {
             <p>Nie sprzedajemy Twoich danych i nie udostępniamy ich w celach marketingowych innych firm niż wymienione poniżej. Dane przekazujemy wyłącznie:</p>
             <ul>
             <li><strong>Google AdMob</strong> - w celu wyświetlania reklam w aplikacji (identyfikator reklamowy, dane techniczne urządzenia, adres IP) - patrz sekcja 12</li>
-            <li><strong>Serwer rankingu NightDrive</strong> (infrastruktura własna, wojtoteka.ovh) - wyłącznie nick i wynik, jeśli dobrowolnie zgłosisz wynik do globalnego rankingu - patrz sekcja 9</li>
+            <li><strong>Serwer rankingu Nightdrive</strong> (infrastruktura własna, wojtoteka.ovh) - wyłącznie nick i wynik, jeśli dobrowolnie zgłosisz wynik do globalnego rankingu - patrz sekcja 9</li>
             </ul>
             <p>Nie współpracujemy z żadnymi innymi firmami analitycznymi ani sieciami reklamowymi poza wymienionymi powyżej.</p>
             <h2 id="s9">9. Globalny ranking i funkcje społecznościowe</h2>
-            <p>Aplikacja NightDrive:</p>
+            <p>Aplikacja Nightdrive:</p>
             <ul>
             <li>Nie wymaga rejestracji ani logowania</li>
             <li>Nie posiada trybu multiplayer</li>
@@ -122,10 +122,10 @@ export default function Page() {
             <li>Możesz go wyczyścić w każdej chwili</li>
             </ul>
             <h2 id="s11">11. Ochrona danych dzieci</h2>
-            <p>Aplikacja NightDrive nie jest kierowana wyłącznie do dzieci i świadomie nie zbiera danych osobowych ani nie posiada funkcji komunikacji między użytkownikami. Aplikacja wyświetla jednak reklamy dostarczane przez Google AdMob (sekcja 12) - rodzice/opiekunowie dzieci korzystających z aplikacji powinni mieć tego świadomość i, w razie potrzeby, skorzystać z systemowych narzędzi kontroli rodzicielskiej Google Play.</p>
+            <p>Aplikacja Nightdrive nie jest kierowana wyłącznie do dzieci i świadomie nie zbiera danych osobowych ani nie posiada funkcji komunikacji między użytkownikami. Aplikacja wyświetla jednak reklamy dostarczane przez Google AdMob (sekcja 12) - rodzice/opiekunowie dzieci korzystających z aplikacji powinni mieć tego świadomość i, w razie potrzeby, skorzystać z systemowych narzędzi kontroli rodzicielskiej Google Play.</p>
             <p>Nie kierujemy świadomie żadnych treści reklamowych do dzieci poniżej wieku określonego przepisami RODO/COPPA i nie zbieramy świadomie danych osobowych dzieci.</p>
             <h2 id="s12">12. Monetyzacja, reklamy i płatności</h2>
-            <p>Aplikacja NightDrive jest <strong>bezpłatna do pobrania</strong> i nie posiada płatności w grze (in-app purchases) ani subskrypcji. Aby utrzymać rozwój aplikacji, wyświetlamy reklamy dostarczane przez sieć reklamową <strong>Google AdMob</strong> (Google Ireland Limited):</p>
+            <p>Aplikacja Nightdrive jest <strong>bezpłatna do pobrania</strong> i nie posiada płatności w grze (in-app purchases) ani subskrypcji. Aby utrzymać rozwój aplikacji, wyświetlamy reklamy dostarczane przez sieć reklamową <strong>Google AdMob</strong> (Google Ireland Limited):</p>
             <ul>
             <li><strong>Reklama pełnoekranowa (interstitial)</strong> - może pojawić się po zakończonej rozgrywce</li>
             <li><strong>Reklama z nagrodą (rewarded)</strong> - dobrowolna, obejrzenie jej podwaja monety zebrane w danej rozgrywce; nic nie dzieje się bez Twojej wyraźnej zgody na obejrzenie</li>
@@ -181,7 +181,7 @@ export default function Page() {
             </ul>
             <h2 id="s17">17. Podsumowanie</h2>
             <div className="notice">
-            <p><strong>NightDrive szanuje Twoją prywatność:</strong></p>
+            <p><strong>Nightdrive szanuje Twoją prywatność:</strong></p>
             <ul>
             <li>Statystyki gry nigdy nie opuszczają Twojego urządzenia</li>
             <li>Ranking online i reklamy są jedynymi funkcjami wymagającymi internetu</li>

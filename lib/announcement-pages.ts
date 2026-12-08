@@ -7,7 +7,7 @@ export const ANNOUNCEMENT_PAGES: { value: string; label: string }[] = [
     { value: 'api', label: 'Dokumentacja API' },
     { value: 'regulamin', label: 'Regulamin' },
     { value: 'polityka-prywatnosci', label: 'Polityka prywatności' },
-    { value: 'polityka-nightdrive', label: 'Polityka Night Drive' },
+    { value: 'polityka-nightdrive', label: 'Polityka Nightdrive' },
     { value: 'polityka-fishingparty', label: 'Polityka Fishing Party' },
     { value: 'regulamin-fishingparty', label: 'Regulamin Fishing Party' },
     { value: 'url', label: 'Skracacz linków' },

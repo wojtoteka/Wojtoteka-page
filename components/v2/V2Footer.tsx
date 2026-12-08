@@ -54,7 +54,7 @@ const COLUMNS = [
         links: [
             { href: '/regulamin', label: 'Regulamin' },
             { href: '/polityka-prywatnosci', label: 'Polityka prywatności' },
-            { href: '/polityka-nightdrive', label: 'Night Drive' },
+            { href: '/polityka-nightdrive', label: 'Nightdrive' },
             { href: '/polityka-fishingparty', label: 'Fishing Party' },
             { href: '/regulamin-fishingparty', label: 'Regulamin Fishing Party' },
             { href: '/RoyalCasinoBot/polityka', label: 'RoyalCasino Bot' }

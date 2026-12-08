@@ -33,11 +33,11 @@ export const GAMES: Game[] = [
         about: 'Łów ryby, uciekaj przed bestiami i buduj własne poziomy. 1000 poziomów w 40 światach, ranking online, za darmo i bez reklam.'
     },
     {
-        slug: 'night-drive-2',
-        title: 'Night Drive 2.0',
+        slug: 'nightdrive',
+        title: 'Nightdrive',
         href: 'https://play.google.com/store/apps/details?id=wojtoteka.nightdrive&hl=pl',
-        shot: { src: '/img/gry/ekrany/night-drive-2.webp', width: 980, height: 612 },
-        logo: { src: '/img/gry/loga/night-drive-2.webp', alt: 'Logo Night Drive 2.0: pasiaste słońce nad pustą autostradą w stylu lat 80.' },
+        shot: { src: '/img/gry/ekrany/nightdrive.webp', width: 980, height: 612 },
+        logo: { src: '/img/gry/loga/nightdrive.webp', alt: 'Logo Nightdrive: pasiaste słońce nad pustą autostradą w stylu lat 80.' },
         bg: '#1d1030',
         frame: '#ffc79a',
         tilt: 2.5

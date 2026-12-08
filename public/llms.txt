@@ -15,7 +15,7 @@ Strona działa pod adresem https://wojtoteka.ovh. Autor na co dzień zajmuje si�
 ## Gry
 
 - [Fishing Party 2.0 na Androida](https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty&hl=pl)
-- [Night Drive 2.0 na Androida](https://play.google.com/store/apps/details?id=wojtoteka.nightdrive&hl=pl)
+- [Nightdrive na Androida](https://play.google.com/store/apps/details?id=wojtoteka.nightdrive&hl=pl)
 
 ## Dokumenty prawne
 
@@ -23,7 +23,7 @@ Strona działa pod adresem https://wojtoteka.ovh. Autor na co dzień zajmuje si�
 - [Regulamin strony](https://wojtoteka.ovh/regulamin)
 - [Regulamin RoyalCasino Bota](https://wojtoteka.ovh/RoyalCasinoBot/regulamin)
 - [Polityka prywatności RoyalCasino Bota](https://wojtoteka.ovh/RoyalCasinoBot/polityka)
-- [Polityka prywatności Night Drive](https://wojtoteka.ovh/polityka-nightdrive)
+- [Polityka prywatności Nightdrive](https://wojtoteka.ovh/polityka-nightdrive)
 - [Polityka prywatności Fishing Party](https://wojtoteka.ovh/polityka-fishingparty)
 - [Regulamin Fishing Party](https://wojtoteka.ovh/regulamin-fishingparty)
 

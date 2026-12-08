@@ -42,7 +42,7 @@ słowa kluczowe, wyjątki i log zablokowanych prób. Polityka siedzi w
 **Hosting plików.** `/file/:code`, upload przez panel (do 100 MB), pobieranie albo podgląd.
 
 **Gry.** Strona `/gry` opisuje dwie gry na Androida z Google Play: Fishing Party 2.0
-i Night Drive 2.0. Dane gier są w [`lib/games.ts`](lib/games.ts).
+i Nightdrive. Dane gier są w [`lib/games.ts`](lib/games.ts).
 
 ---
 
