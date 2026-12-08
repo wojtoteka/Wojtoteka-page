@@ -29,7 +29,7 @@ Czego strona nie podaje: wieku, miejsca zamieszkania, pracodawcy ani wykształce
 
 ## Stack
 
-HTML, CSS, JavaScript, TypeScript, Next.js, Node.js, MySQL, MariaDB, Kotlin, Gradle, Nginx, Docker, Python. Poza tym w projektach pojawiają się Electron, Jetpack Compose oraz Godot 4.3 z GDScript.
+HTML, CSS, JavaScript, TypeScript, Next.js, Node.js, MySQL, MariaDB, Kotlin, Gradle, Nginx, Docker, Python. Poza tym w projektach pojawiają się Electron i Jetpack Compose.
 
 ## Wybrane projekty
 
@@ -45,10 +45,6 @@ Regulamin: https://wojtoteka.ovh/RoyalCasinoBot/regulamin
 Polityka prywatności: https://wojtoteka.ovh/RoyalCasinoBot/polityka
 Bot na top.gg: https://top.gg/bot/1432001189150593155
 Kod: https://github.com/Wojtoteka/discord-casino-bot
-
-### Symulator Wsioka Kaucyjnego
-Gra 3D o zbieraniu butelek na kaucję, zrobiona trochę dla żartu. Technologie: Godot 4.3, GDScript.
-Kod: https://github.com/Wojtoteka/symulator-wsioka-kaucyjnego
 
 ## Gry
 

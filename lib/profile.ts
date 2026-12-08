@@ -59,12 +59,6 @@ export const PROJECTS: Project[] = [
         about: 'Bot kasynowy na Discorda z 17 grami, wirtualną ekonomią i rankingiem na żywo.',
         tech: ['TypeScript'],
         page: { href: '/RoyalCasinoBot', label: 'Strona bota' }
-    },
-    {
-        name: 'Symulator Wsioka Kaucyjnego',
-        repo: 'symulator-wsioka-kaucyjnego',
-        about: 'Gra 3D o zbieraniu butelek na kaucję, zrobiona trochę dla żartu.',
-        tech: ['Godot 4.3', 'GDScript']
     }
 ];
 
