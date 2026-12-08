@@ -4,7 +4,7 @@ export const SITE_URL = 'https://wojtoteka.ovh';
 export const SITE_NAME = 'Wojtoteka';
 
 /** Obrazki podglądu (1200 x 630) z public/img/og. Nowa nazwa pliku = Discord i Facebook pobiorą go od nowa. */
-export type OgImage = 'home' | 'gry' | 'kontakt' | 'url' | 'royalcasinobot' | 'api' | 'status';
+export type OgImage = 'home' | 'gry-android' | 'kontakt' | 'url' | 'royalcasinobot' | 'api' | 'status';
 
 /**
  * Metadane podstrony: tytuł, opis, adres kanoniczny i podgląd przy wysyłaniu

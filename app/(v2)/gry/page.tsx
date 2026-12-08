@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMeta({
     title: 'Gry',
     description: 'Gry Wojtoteka na Androida: Fishing Party 2.0 i Nightdrive. Obie pobierzesz za darmo z Google Play.',
     path: '/gry',
-    image: 'gry',
+    image: 'gry-android',
 });
 
 const pad = (n: number) => String(n).padStart(2, '0');
