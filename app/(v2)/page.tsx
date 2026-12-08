@@ -7,7 +7,6 @@ import { GithubActivity } from '@/components/v2/GithubActivity';
 import { LinkRows } from '@/components/v2/LinkRows';
 import { Marquee } from '@/components/v2/Marquee';
 import { Scramble } from '@/components/v2/Scramble';
-import { Shelf } from '@/components/v2/Shelf';
 import { SplitText } from '@/components/v2/SplitText';
 import { WordReveal } from '@/components/v2/WordReveal';
 import { GAMES } from '@/lib/games';
@@ -33,6 +32,10 @@ const STACK_A = STACK.slice(0, 7);
 const STACK_B = STACK.slice(7);
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+// Półka: kolumny w proporcjach zrzutów (szerokość / wysokość), więc zrzuty obu gier
+// mają w rzędzie tę samą wysokość, a razem wypełniają całą szerokość strony.
+const SHELF_COLUMNS = GAMES.map(game => `minmax(0, ${(game.shot.width / game.shot.height).toFixed(3)}fr)`).join(' ');
 
 // Dane dla wyszukiwarek: kim jestem i jaka to strona (schema.org, JSON-LD).
 const JSON_LD = JSON.stringify({
@@ -249,27 +252,25 @@ export default async function HomePage() {
 
             {/* ---------- Półka z grami ---------- */}
             <section className={styles.shelf} aria-labelledby="shelf-title">
-                <Shelf
-                    head={
-                        <div className={`wrap ${styles.shelfHead}`}>
-                            <p className="v2-label">
-                                <b>[08]</b> Na półce
-                            </p>
-                            <h2 id="shelf-title" className={styles.h2}>
-                                Gry
-                            </h2>
-                            <Link href="/gry" className="btn btn-ghost btn-sm">
-                                Wszystkie gry <span className="v2-arrow" aria-hidden="true">→</span>
-                            </Link>
-                        </div>
-                    }
-                >
+                <div className={`wrap ${styles.shelfHead}`} data-reveal>
+                    <p className="v2-label">
+                        <b>[08]</b> Na półce
+                    </p>
+                    <h2 id="shelf-title" className={styles.h2}>
+                        Gry
+                    </h2>
+                    <Link href="/gry" className="btn btn-ghost btn-sm">
+                        Wszystkie gry <span className="v2-arrow" aria-hidden="true">→</span>
+                    </Link>
+                </div>
+                <div className={`wrap ${styles.shelfGrid}`} style={{ '--cols': SHELF_COLUMNS } as CSSProperties}>
                     {GAMES.map((game, i) => (
                         <Link
                             key={game.slug}
                             href={`/gry#${game.slug}`}
                             className={styles.cart}
-                            style={{ '--frame': game.frame, '--tilt': `${game.tilt}deg` } as CSSProperties}
+                            data-reveal
+                            style={{ '--frame': game.frame, '--tilt': `${game.tilt}deg`, '--rd': `${i * 150}ms` } as CSSProperties}
                         >
                             <span className={styles.cartTop}>
                                 <span>
@@ -279,13 +280,13 @@ export default async function HomePage() {
                             </span>
                             <span className={`v2-frame ${styles.cover}`}>
                                 <span className={styles.shot}>
-                                    <img src={game.shot.src} alt="" width={game.shot.width} height={game.shot.height} loading="lazy" decoding="async" data-parallax />
+                                    <img src={game.shot.src} alt="" width={game.shot.width} height={game.shot.height} loading="lazy" decoding="async" />
                                 </span>
                             </span>
                             <span className={styles.cartTitle}>{game.title}</span>
                         </Link>
                     ))}
-                </Shelf>
+                </div>
             </section>
 
             {/* ---------- Kontakt ---------- */}
