@@ -151,9 +151,50 @@
     transform: scale(0.3);
 }
 
+/* Dymek z liczbą kontrybucji: pojawia się od razu po najechaniu,
+   bez czekania na podpowiedź przeglądarki. Treść jest w data-tip. */
+.grid .cell {
+    position: relative;
+}
+
+.grid .cell::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 7px 10px;
+    white-space: pre;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+    background: var(--chalk);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+    pointer-events: none;
+    visibility: hidden;
+}
+
+/* Skrajne tygodnie: dymek przylega do krawędzi kalendarza, a nie wystaje za ekran. */
+.grid .cell[data-edge='start']::after {
+    left: 0;
+    translate: none;
+}
+
+.grid .cell[data-edge='end']::after {
+    left: auto;
+    right: 0;
+    translate: none;
+}
+
 .grid .cell:hover {
+    z-index: 2;
     outline: 2px solid var(--chalk);
     outline-offset: 1px;
+}
+
+.grid .cell:hover::after {
+    visibility: visible;
 }
 
 .caption {
@@ -275,6 +316,13 @@ span.langIcon {
     /* Ostatnie pół roku: przy całym roku kratki miałyby 5 px. */
     .grid .cell[data-old] {
         display: none;
+    }
+
+    /* Na telefonie kalendarz zaczyna się później, więc lewa krawędź to inne tygodnie. */
+    .grid .cell[data-edge-m]::after {
+        left: 0;
+        right: auto;
+        translate: none;
     }
 
     /* Nazwa i liczba w jednym rzędzie, pasek pod nimi na całą szerokość. */

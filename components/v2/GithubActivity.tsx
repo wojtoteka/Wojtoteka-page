@@ -11,6 +11,9 @@ const formatDay = (date: string) => dayName.format(new Date(`${date}T00:00:00Z`)
 /** Na telefonie kalendarz pokazuje tylko ostatnie tygodnie, żeby kratki nie były za małe. */
 const MOBILE_WEEKS = 26;
 
+/** Przy tylu skrajnych tygodniach dymek z liczbą kontrybucji przylega do krawędzi, żeby nie wyjechał za ekran. */
+const TIP_EDGE = 5;
+
 /**
  * Rok na GitHubie: liczba kontrybucji, kalendarz jak na profilu (w kolorach strony),
  * rekordy i języki z repozytoriów. Dane z lib/github.ts.
@@ -86,7 +89,9 @@ export async function GithubActivity({ label }: { label: string }) {
                                     className={styles.cell}
                                     data-level={day.level}
                                     data-old={week < weeks - MOBILE_WEEKS || undefined}
-                                    title={`${formatDay(day.date)}: ${day.count} ${plural(day.count, ['kontrybucja', 'kontrybucje', 'kontrybucji'])}`}
+                                    data-tip={`${day.count} ${plural(day.count, ['kontrybucja', 'kontrybucje', 'kontrybucji'])}\n${formatDay(day.date)}`}
+                                    data-edge={week < TIP_EDGE ? 'start' : week >= weeks - TIP_EDGE ? 'end' : undefined}
+                                    data-edge-m={week >= weeks - MOBILE_WEEKS && week < weeks - MOBILE_WEEKS + TIP_EDGE || undefined}
                                     style={{ '--w': week, gridRowStart: i === 0 ? offset + 1 : undefined } as CSSProperties}
                                 />
                             );
