@@ -213,7 +213,6 @@ app.use(async (req, res, nextFn) => {
         (p.startsWith('/api/') && !isDocsPage(p)) ||
         p.startsWith('/_next/') ||
         p.startsWith('/img/') ||
-        p.startsWith('/js/') ||
         p.startsWith('/uploads/') ||
         p.startsWith('/cdn-cgi/') ||
         p.startsWith('/admin') ||

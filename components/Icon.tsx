@@ -59,8 +59,6 @@ export function isIconName(value: string): value is IconName {
     return Object.prototype.hasOwnProperty.call(PATHS, value);
 }
 
-export const ICON_NAMES = Object.keys(PATHS) as IconName[];
-
 // Ikony, które można wybrać dla linku na stronie głównej (panel admina).
 export const BIO_ICON_CHOICES: { name: IconName; label: string }[] = [
     { name: 'link', label: 'Link' },

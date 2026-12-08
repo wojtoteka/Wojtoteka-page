@@ -119,11 +119,6 @@ export function moneyShort(value: number | string | null | undefined): string {
     return `${n < 0 ? '-' : ''}$${compact.format(Math.abs(n))}`;
 }
 
-export function signedMoney(value: number | string | null | undefined): string {
-    const n = Number(value) || 0;
-    return `${n > 0 ? '+' : ''}${money(n)}`;
-}
-
 // ---------- Nick i awatar ----------
 
 export interface PlayerLike {

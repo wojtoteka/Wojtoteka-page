@@ -82,5 +82,3 @@ export async function getAnnouncementsFor(page: string): Promise<Announcement[]>
         return [];
     }
 }
-
-export { ANNOUNCEMENT_PAGES } from '@/lib/announcement-pages';

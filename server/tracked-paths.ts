@@ -10,7 +10,7 @@ const APP_ROOT = path.join(process.cwd(), 'app');
 const PUBLIC_ROOT = path.join(process.cwd(), 'public');
 const PAGE_FILE = /^page\.(tsx|ts|jsx|js|mdx)$/;
 const EXCLUDED_PREFIXES = ['/admin', '/panel'];
-const PUBLIC_SKIP = new Set(['img', 'js', 'uploads']);
+const PUBLIC_SKIP = new Set(['img', 'uploads']);
 const PUBLIC_MAX_DEPTH = 3;
 // Strony wrzucone do public/ nie wymagają restartu, więc lista co jakiś czas się odświeża.
 const CACHE_MS = 60_000;

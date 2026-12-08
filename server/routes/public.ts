@@ -5,7 +5,7 @@ import { mailer } from '@/lib/mailer';
 import { Message } from '@/lib/models/message';
 import { ApiKey } from '@/lib/models/api-key';
 import { ApiMessage, type ApiMessageInput } from '@/lib/models/api-message';
-import { getActiveBioLinks, getAnnouncementsFor, getSettings } from '@/lib/site';
+import { getAnnouncementsFor } from '@/lib/site';
 import { EMAIL_REGEX, CSRF_COOKIE, hmac, newCsrfSeed, safeEqual } from '@/lib/security';
 import { expiryFromHours, generateUniqueCode, validateShortUrl } from '@/lib/shortener';
 import { secureCookies } from '@/lib/auth/constants';
@@ -84,14 +84,6 @@ publicRouter.post('/contact', limits.contact, validateOrigin, verifyCsrf, async 
 publicRouter.get('/announcements', async (req, res) => {
     const page = str(req.query.page).trim().substring(0, 100);
     res.json({ announcements: await getAnnouncementsFor(page) });
-});
-
-publicRouter.get('/site-settings', async (_req, res) => {
-    res.json({ settings: await getSettings() });
-});
-
-publicRouter.get('/bio-links', async (_req, res) => {
-    res.json({ links: await getActiveBioLinks() });
 });
 
 publicRouter.post('/bio-links/:id/click', limits.bioLinkClick, async (req, res) => {
