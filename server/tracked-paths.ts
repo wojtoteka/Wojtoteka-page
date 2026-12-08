@@ -3,7 +3,7 @@ import path from 'node:path';
 
 // Ścieżki liczone w statystykach odwiedzin, wykrywane z kodu zamiast ręcznej listy:
 // - każdy page.tsx w app/ (bez paneli i stron z parametrami typu [id]),
-// - każdy folder w public/ z własnym index.html (gry, stare podstrony).
+// - każdy folder w public/ z własnym index.html (stare podstrony, eksperymenty).
 // Wszystko inne to skanery botów i nie trafia do bazy.
 
 const APP_ROOT = path.join(process.cwd(), 'app');
@@ -12,7 +12,7 @@ const PAGE_FILE = /^page\.(tsx|ts|jsx|js|mdx)$/;
 const EXCLUDED_PREFIXES = ['/admin', '/panel'];
 const PUBLIC_SKIP = new Set(['img', 'js', 'uploads']);
 const PUBLIC_MAX_DEPTH = 3;
-// Gry wrzucone do public/ nie wymagają restartu, więc lista co jakiś czas się odświeża.
+// Strony wrzucone do public/ nie wymagają restartu, więc lista co jakiś czas się odświeża.
 const CACHE_MS = 60_000;
 
 function readDirs(dir: string): fs.Dirent[] {

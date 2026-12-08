@@ -611,8 +611,8 @@
  * Karta mieści się w wysokości półki. --room to miejsce na tor: ekran bez paska
  * strony, napisu GRY, odstępów półki (--shelf-gap z Shelf.module.css) i 55 px
  * na etykietę [08], pasek postępu i oddech. Szerokość karty to najmniejsza z:
- * udziału w szerokości ekranu i szerokości, przy której zrzut (poziomy najwyżej
- * 16:10, pionowy 3:4) razem z marginesem, numerem i tytułem zmieści się w --room.
+ * udziału w szerokości ekranu i szerokości, przy której zrzut (najwyżej 16:10)
+ * razem z marginesem, numerem i tytułem zmieści się w --room.
  * 50 px to wiersz z numerem i dwa odstępy w karcie.
  */
 .cart {
@@ -639,12 +639,6 @@
 .cart:nth-child(3n + 2) {
     width: clamp(200px, min(24vw, (var(--room) - 12vh - 50px - 3 * var(--title-line)) / 0.625), 400px);
     margin-top: 12vh;
-}
-
-/* Pionowy zrzut (Rope Climber): wąska karta prawie u góry, żeby nie wystawała poza półkę. */
-.cart[data-tall] {
-    width: clamp(140px, min(17vw, (var(--room) - 2vh - 50px - 3 * var(--title-line)) / 1.34), 300px);
-    margin-top: 2vh;
 }
 
 .cartTop {
@@ -719,18 +713,13 @@
     color: var(--volt);
 }
 
-/* Pasek przewijany palcem: karty na środku w pionie, a pionowa karta węższa,
-   bo to ona wyznacza wysokość paska i zostawiała dziurę pod pozostałymi. */
+/* Pasek przewijany palcem: karty na środku w pionie. */
 @media (max-width: 899px) {
     .cart,
     .cart:nth-child(n) {
         align-self: center;
         width: min(78vw, 360px);
         margin-top: 0;
-    }
-
-    .cart[data-tall] {
-        width: min(40vw, 180px);
     }
 }
 

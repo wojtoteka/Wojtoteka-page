@@ -123,26 +123,9 @@ app.use((req, res, nextFn) => {
     nextFn();
 });
 
-// Gry microStudio potrzebują luźniejszej CSP: silnik inicjalizował audio przez
-// eval(), a stare kopie plików długo żyją w cache Cloudflare i przeglądarek.
-// 'unsafe-eval' dotyczy TYLKO ścieżek gier.
-const GAME_CSP = [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
-    "script-src-attr 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    "media-src 'self'",
-    "connect-src 'self' https://cloudflareinsights.com",
-    "object-src 'none'",
-    "frame-ancestors 'none'"
-].join('; ');
-const GAME_PATH = /^\/(fishing|gloomcraft|nightdrive|ropeclimber|4inarow|przerebel)(\/|$)/i;
-
 // Stare strony statyczne w public/ mają atrybuty onclick, więc dostają
 // dokładnie tę politykę, którą miała cała strona przed przejściem na Next.js.
-const LEGACY_STATIC_PATH = /^\/(RoyalCasinoBot|inne|glebina|trybka|blystka)(\/|$)/;
+const LEGACY_STATIC_PATH = /^\/(RoyalCasinoBot|inne)(\/|$)/;
 const LEGACY_CSP = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline' https://js.hcaptcha.com https://hcaptcha.com`,
@@ -162,8 +145,7 @@ const LEGACY_CSP = [
 const NEXT_PAGE_PATH = /^\/(RoyalCasinoBot(\/(polityka|regulamin|ranking))?)\/?$/;
 
 app.use((req, res, nextFn) => {
-    if (GAME_PATH.test(req.path)) res.setHeader('Content-Security-Policy', GAME_CSP);
-    else if (LEGACY_STATIC_PATH.test(req.path) && !NEXT_PAGE_PATH.test(req.path)) res.setHeader('Content-Security-Policy', LEGACY_CSP);
+    if (LEGACY_STATIC_PATH.test(req.path) && !NEXT_PAGE_PATH.test(req.path)) res.setHeader('Content-Security-Policy', LEGACY_CSP);
     nextFn();
 });
 
@@ -254,9 +236,9 @@ app.use(async (req, res, nextFn) => {
     nextFn();
 });
 
-// ---------- Pliki statyczne: gry, grafiki, stare podstrony ----------
-// Folder z index.html (gra, eksperyment) bez końcowego ukośnika dostaje
-// przekierowanie z ukośnikiem, bo gry ładują zasoby ścieżkami względnymi.
+// ---------- Pliki statyczne: grafiki, stare podstrony ----------
+// Folder z index.html (np. eksperyment w /inne) bez końcowego ukośnika dostaje
+// przekierowanie z ukośnikiem, bo takie strony ładują zasoby ścieżkami względnymi.
 // Folder bez index.html (np. /RoyalCasinoBot z samymi grafikami) idzie dalej do Next.js,
 // dlatego express.static ma wyłączone własne przekierowanie folderów.
 const PUBLIC_ROOT = path.join(process.cwd(), 'public');
@@ -287,7 +269,7 @@ app.use((req, res, nextFn) => {
 });
 
 // ---------- Statystyki odwiedzin (tylko ścieżki istniejące w kodzie) ----------
-// Stoi za przekierowaniem folderów, żeby /gra i /gra/ nie liczyły się podwójnie.
+// Stoi za przekierowaniem folderów, żeby /folder i /folder/ nie liczyły się podwójnie.
 app.use((req, _res, nextFn) => {
     if (req.method === 'GET' && !preview) {
         const cleanPath = req.path.replace(/\/$/, '') || '/';

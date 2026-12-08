@@ -349,7 +349,7 @@
         margin-left: 0;
     }
 
-    /* --word to liczba liter najdłuższego słowa w tytule (ok. 0,92 em na literę): "GLOOMCRAFT" się nie ucina. */
+    /* --word to liczba liter najdłuższego słowa w tytule (ok. 0,92 em na literę): długie słowo się nie ucina. */
     .stageTitle,
     .stageTitle[data-long] {
         font-size: min(clamp(2.25rem, 11vw, 5rem), 100cqi / (var(--word, 8) * 0.97));

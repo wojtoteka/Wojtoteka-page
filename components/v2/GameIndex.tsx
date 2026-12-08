@@ -58,7 +58,7 @@ export function GameIndex({ games }: { games: Game[] }) {
                         <a href={`#${game.slug}`} className={styles.row} onMouseEnter={() => setActive(i)} onFocus={() => setActive(null)}>
                             <span className={styles.num}>{String(i + 1).padStart(2, '0')}</span>
                             <span className={styles.title}>{game.title}</span>
-                            <span className={styles.platform}>{game.platform === 'web' ? 'Przeglądarka' : 'Android'}</span>
+                            <span className={styles.platform}>Android</span>
                             <span className={styles.arrow} aria-hidden="true">
                                 ↓
                             </span>

@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 // Next.js działa tu jako warstwa widoku wewnątrz serwera Express (server/index.ts).
-// Express obsługuje API, gry z public/ i limity, Next.js renderuje wszystkie strony.
+// Express obsługuje API, pliki z public/ i limity, Next.js renderuje wszystkie strony.
 const nextConfig: NextConfig = {
     poweredByHeader: false,
     // Znaczek Next.js w trybie dev zasłaniał pigułkę statusu w lewym dolnym rogu.

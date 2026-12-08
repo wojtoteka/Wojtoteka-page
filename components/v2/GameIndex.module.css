@@ -140,7 +140,7 @@
         grid-column: 2;
     }
 
-    /* Najdłuższe jedno słowo (GLOOMCRAFT) ma ok. 9,3 em i musi się zmieścić obok miniaturki. */
+    /* Najdłuższe jedno słowo tytułu musi się zmieścić obok miniaturki. */
     .title {
         font-size: clamp(1.25rem, 5.4vw, 2.75rem);
     }

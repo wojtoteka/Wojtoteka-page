@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = pageMeta({
     title: 'Wojtoteka: strony internetowe, gry i boty na Discorda',
-    description: 'Strony internetowe od wyglądu po serwer i bazę danych, gry w przeglądarce, bot RoyalCasino na Discorda i projekty z GitHuba. Zobacz, co robię, i napisz do mnie.',
+    description: 'Strony internetowe od wyglądu po serwer i bazę danych, gry na Androida, bot RoyalCasino na Discorda i projekty z GitHuba. Zobacz, co robię, i napisz do mnie.',
     path: '/',
     image: 'home',
     absoluteTitle: true,
@@ -135,7 +135,7 @@ export default async function HomePage() {
                     </div>
                 </dl>
                 <p className={styles.aboutNote} data-reveal>
-                    Nowe technologie najchętniej sprawdzam w praktyce, na własnych projektach. Po drodze powstało też kilka gier i bot na Discorda.
+                    Nowe technologie najchętniej sprawdzam w praktyce, na własnych projektach. Po drodze powstały też dwie gry na Androida i bot na Discorda.
                 </p>
             </section>
 
@@ -269,14 +269,13 @@ export default async function HomePage() {
                             key={game.slug}
                             href={`/gry#${game.slug}`}
                             className={styles.cart}
-                            data-tall={game.shot.height > game.shot.width || undefined}
                             style={{ '--frame': game.frame, '--tilt': `${game.tilt}deg` } as CSSProperties}
                         >
                             <span className={styles.cartTop}>
                                 <span>
                                     {pad(i + 1)} / {pad(GAMES.length)}
                                 </span>
-                                <span>{game.platform === 'web' ? 'Przeglądarka' : 'Android'}</span>
+                                <span>Android</span>
                             </span>
                             <span className={`v2-frame ${styles.cover}`}>
                                 <span className={styles.shot}>

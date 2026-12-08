@@ -2,7 +2,7 @@
 
 Backend i frontend serwisu **wojtoteka.ovh**: formularz kontaktowy, panel administratora,
 panel skrzynki dla klientów API, publiczne API dla wiadomości, skracacz linków z filtrem
-bezpieczeństwa, hosting plików, strona statusu i kilkanaście gier przeglądarkowych.
+bezpieczeństwa, hosting plików, strona statusu i strona z grami na Androida.
 TypeScript, Next.js (App Router) jako warstwa widoku, Express jako serwer, Auth.js do logowania, MariaDB.
 
 ---
@@ -41,8 +41,8 @@ słowa kluczowe, wyjątki i log zablokowanych prób. Polityka siedzi w
 
 **Hosting plików.** `/file/:code`, upload przez panel (do 100 MB), pobieranie albo podgląd.
 
-**Gry.** Statyczne gry HTML5 w `public/` (Night Drive, GloomCraft, Fishing Party, Rope Climber,
-Ostatni Oddech, Błystka, Trybka, 4 in a Row), opisane na `/gry`. Ranking Głębiny ma własny
+**Gry.** Strona `/gry` opisuje dwie gry na Androida z Google Play: Fishing Party 2.0
+i Night Drive 2.0. Dane gier są w [`lib/games.ts`](lib/games.ts). Ranking Głębiny ma własny
 anty-cheat (`/api/glebina/*`).
 
 ---
@@ -76,7 +76,7 @@ app/                   strony Next.js
 components/            komponenty React i ich style (*.module.css)
 lib/                   baza, modele, mailer, bezpieczeństwo, skracacz, pliki, gry
 s_url/                 polityka skracacza linków
-public/                gry HTML5, grafiki, RoyalCasinoBot, eksperymenty
+public/                grafiki, RoyalCasinoBot, eksperymenty
 ```
 
 ## Logowanie

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const WAYS = [
     { href: '/', label: 'Strona główna', note: 'Wszystkie linki' },
-    { href: '/gry', label: 'Gry', note: 'Zagraj w przeglądarce' },
+    { href: '/gry', label: 'Gry', note: 'Gry na Androida' },
     { href: '/kontakt', label: 'Kontakt', note: 'Zgłoś zepsuty link' }
 ];
 

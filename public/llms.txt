@@ -1,28 +1,19 @@
 # Wojtoteka
 
-> Osobista strona Wojciecha Szalińskiego, znanego jako Wojtek lub Wojtoteka:strony internetowe od wyglądu po serwer i bazę danych, gry w przeglądarce, bot RoyalCasino na Discorda i projekty z GitHuba. Treści są po polsku.
+> Osobista strona Wojciecha Szalińskiego, znanego jako Wojtek lub Wojtoteka: strony internetowe od wyglądu po serwer i bazę danych, gry na Androida, bot RoyalCasino na Discorda i projekty z GitHuba. Treści są po polsku.
 
 Strona działa pod adresem https://wojtoteka.ovh. Autor na co dzień zajmuje się stronami internetowymi. Stack: HTML, CSS, JavaScript, TypeScript, Next.js, Node.js, MySQL, MariaDB, Kotlin, Gradle, Nginx, Docker, Python.
 
 ## Najważniejsze strony
 
 - [Strona główna](https://wojtoteka.ovh/): o autorze, stack, wybrane projekty i linki
-- [Gry](https://wojtoteka.ovh/gry): gry Wojtoteka, większość działa za darmo w przeglądarce
+- [Gry](https://wojtoteka.ovh/gry): dwie gry Wojtoteka na Androida, za darmo w Google Play
 - [Kontakt](https://wojtoteka.ovh/kontakt): formularz i adres kontakt@wojtoteka.ovh
 - [RoyalCasino Bot](https://wojtoteka.ovh/RoyalCasinoBot): bot kasynowy na Discorda z grami na wirtualną walutę
 - [Skracacz linków](https://wojtoteka.ovh/url): krótkie linki na wojtoteka.ovh z ustawianym czasem wygaśnięcia
 
 ## Gry
 
-- [Night Drive](https://wojtoteka.ovh/Nightdrive/)
-- [Przerębel](https://wojtoteka.ovh/przerebel/)
-- [GloomCraft](https://wojtoteka.ovh/GloomCraft/)
-- [4 In a Row](https://wojtoteka.ovh/4InaRow/)
-- [Fishing Party](https://wojtoteka.ovh/fishing/)
-- [Rope Climber](https://wojtoteka.ovh/ropeclimber/)
-- [Trybka i Ogród Rdzy](https://wojtoteka.ovh/trybka/)
-- [Ostatni Oddech](https://wojtoteka.ovh/glebina/)
-- [Błystka i Morze Atramentu](https://wojtoteka.ovh/blystka/)
 - [Fishing Party 2.0 na Androida](https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty&hl=pl)
 - [Night Drive 2.0 na Androida](https://play.google.com/store/apps/details?id=wojtoteka.nightdrive&hl=pl)
 

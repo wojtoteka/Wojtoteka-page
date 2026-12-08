@@ -5,12 +5,12 @@ import { GameStack } from '@/components/games/GameStack';
 import { GameIndex } from '@/components/v2/GameIndex';
 import { Scramble } from '@/components/v2/Scramble';
 import { SplitText } from '@/components/v2/SplitText';
-import { ANDROID_GAMES, GAMES, WEB_GAMES, type Game } from '@/lib/games';
+import { GAMES, type Game } from '@/lib/games';
 import styles from './gry.module.css';
 
 export const metadata: Metadata = pageMeta({
     title: 'Gry',
-    description: 'Gry Wojtoteka: Fishing Party 2.0 na Androida, Night Drive, Przerębel, GloomCraft, Fishing Party, Ostatni Oddech i inne. Większość uruchomisz za darmo w przeglądarce.',
+    description: 'Gry Wojtoteka na Androida: Fishing Party 2.0 i Night Drive 2.0. Obie pobierzesz za darmo z Google Play.',
     path: '/gry',
     image: 'gry',
 });
@@ -22,7 +22,6 @@ const timeline = (i: number) => (i < GAMES.length ? `--plansza-${i}` : 'none');
 
 function Stage({ game, index }: { game: Game; index: number }) {
     const titleId = `${game.slug}-tytul`;
-    const web = game.platform === 'web';
 
     return (
         <section
@@ -45,9 +44,9 @@ function Stage({ game, index }: { game: Game; index: number }) {
                     <span className={styles.barNum}>
                         {pad(index + 1)} / {pad(GAMES.length)}
                     </span>
-                    <span>{web ? 'Przeglądarka' : 'Android'}</span>
+                    <span>Android</span>
                     <span className={styles.barLine} aria-hidden="true" />
-                    <span>{web ? 'Bez instalacji' : 'Google Play'}</span>
+                    <span>Google Play</span>
                 </p>
 
                 <span className={styles.ghost} aria-hidden="true">
@@ -78,22 +77,11 @@ function Stage({ game, index }: { game: Game; index: number }) {
                         {game.title}
                     </h2>
                     {game.about && <p className={styles.about}>{game.about}</p>}
-                    {web ? (
-                        <>
-                            <p className={styles.platform}>Działa w przeglądarce, bez instalacji i bez konta.</p>
-                            <a href={game.href} className="btn btn-primary">
-                                Zagraj <span className="v2-arrow" aria-hidden="true">→</span>
-                            </a>
-                        </>
-                    ) : (
-                        <>
-                            <p className={styles.platform}>Aplikacja na Androida, do pobrania w Google Play.</p>
-                            <a href={game.href} className="btn btn-primary" target="_blank" rel="noopener">
-                                Pobierz z Google Play <span className="v2-arrow" aria-hidden="true">↗</span>
-                                <span className="sr-only"> (otwiera się w nowej karcie)</span>
-                            </a>
-                        </>
-                    )}
+                    <p className={styles.platform}>Aplikacja na Androida, do pobrania w Google Play.</p>
+                    <a href={game.href} className="btn btn-primary" target="_blank" rel="noopener">
+                        Pobierz z Google Play <span className="v2-arrow" aria-hidden="true">↗</span>
+                        <span className="sr-only"> (otwiera się w nowej karcie)</span>
+                    </a>
                 </div>
             </div>
         </section>
@@ -116,22 +104,14 @@ export default function GamesPage() {
 
                     <dl className={styles.count}>
                         <div>
-                            <dt>Wszystkie</dt>
+                            <dt>W Google Play</dt>
                             <dd>{pad(GAMES.length)}</dd>
-                        </div>
-                        <div>
-                            <dt>W przeglądarce</dt>
-                            <dd>{pad(WEB_GAMES)}</dd>
-                        </div>
-                        <div>
-                            <dt>Na Androida</dt>
-                            <dd>{pad(ANDROID_GAMES)}</dd>
                         </div>
                     </dl>
                 </div>
 
                 <p className={styles.lead}>
-                    Większość gier uruchomisz od razu w przeglądarce. Wybierz tytuł z listy albo przewiń niżej.
+                    Obie gry są na Androida i pobierzesz je za darmo z Google Play. Wybierz tytuł z listy albo przewiń niżej.
                 </p>
 
                 <nav aria-label="Spis gier" className={styles.index} data-reveal>

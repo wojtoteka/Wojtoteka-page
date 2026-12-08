@@ -7,7 +7,7 @@ import styles from './V2Footer.module.css';
 /** Pas nad stopką: hasła o tym, czym się zajmuję. */
 const TICKS = [
     'Strony internetowe',
-    'Gry w przeglądarce',
+    'Gry na Androida',
     'Front-end i back-end',
     'Boty na Discorda',
     'Formularz kontaktowy przez API',

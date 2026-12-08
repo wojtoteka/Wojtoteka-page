@@ -23,7 +23,7 @@ export const metadata: Metadata = {
         default: 'Wojtoteka',
         template: '%s | Wojtoteka'
     },
-    description: 'Wojtoteka: strony internetowe, gry w przeglądarce, boty na Discorda i projekty na GitHubie.',
+    description: 'Wojtoteka: strony internetowe, gry na Androida, boty na Discorda i projekty na GitHubie.',
     authors: [{ name: 'Wojtoteka', url: 'https://wojtoteka.ovh/' }],
     icons: { icon: '/img/logo.png', apple: '/img/logo.png' },
     openGraph: {
