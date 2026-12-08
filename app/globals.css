@@ -17,7 +17,6 @@
 
     --line: color-mix(in oklab, var(--chalk) 13%, var(--ink));
     --line-strong: color-mix(in oklab, var(--chalk) 32%, var(--ink));
-    --raise: color-mix(in oklab, var(--chalk) 5%, var(--graphite));
 
     --font-body: var(--font-schibsted), 'Segoe UI', Helvetica, Arial, sans-serif;
     --font-display: var(--font-shoulders), Impact, 'Arial Narrow', sans-serif;
@@ -137,13 +136,6 @@ h3 {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-}
-
-.svg-defs {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
 }
 
 .skip-link {

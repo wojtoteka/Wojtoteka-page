@@ -211,38 +211,6 @@
     padding: clamp(24px, 3.4vw, 48px);
 }
 
-.liveBar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px 24px;
-    font-size: 0.6875rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ash);
-}
-
-.liveTag {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--chalk);
-}
-
-.liveDot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--volt);
-    animation: blink 1.6s steps(1) infinite;
-}
-
-@keyframes blink {
-    50% {
-        opacity: 0.2;
-    }
-}
-
 /* "PRZESZKADZAĆ" z kropką to najdłuższy wiersz: ok. 11,2 em, więc 8,6cqi mieści go w kolumnie. */
 .statusWord {
     display: flex;
@@ -447,7 +415,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .liveDot,
     .statusWord,
     .panel[data-status='online'] .statusDot {
         animation: none;
