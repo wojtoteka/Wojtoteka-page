@@ -1,14 +1,13 @@
 import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
-import { execute, select, selectOne } from '@/lib/db';
+import { execute, selectOne } from '@/lib/db';
 import { mailer } from '@/lib/mailer';
 import { Message } from '@/lib/models/message';
 import { ApiKey } from '@/lib/models/api-key';
 import { ApiMessage, type ApiMessageInput } from '@/lib/models/api-message';
 import { getActiveBioLinks, getAnnouncementsFor, getSettings } from '@/lib/site';
-import { EMAIL_REGEX, CSRF_COOKIE, hmac, newCsrfSeed, parseCookieHeader, safeEqual } from '@/lib/security';
+import { EMAIL_REGEX, CSRF_COOKIE, hmac, newCsrfSeed, safeEqual } from '@/lib/security';
 import { expiryFromHours, generateUniqueCode, validateShortUrl } from '@/lib/shortener';
-import { GLEBINA, getTop5, signOwner, signToken, validateNick, verifyOwnerCookie, verifyToken } from '@/lib/glebina';
 import { secureCookies } from '@/lib/auth/constants';
 import { describeError } from '@/lib/errors';
 import { csrfSeed, issueCsrfToken, limits, str, validateOrigin, verifyCsrf } from '@/server/middleware';
@@ -323,149 +322,3 @@ publicRouter.post('/url/shorten', limits.shortenerCreate, validateOrigin, async 
     }
 });
 
-// ---------- Głębina: ranking ----------
-// W tabeli jest zawsze najwyżej 5 wierszy i jeden wpis na nick. Jedno IP
-// trzyma najwyżej GLEBINA.MAX_ENTRIES_PER_IP wpisów i tylko kilka razy na
-// tydzień może dodać zupełnie nowy. Ciasteczko wiąże przeglądarkę z nickiem.
-
-function setOwnerCookie(res: Response, nick: string): void {
-    res.cookie(GLEBINA.OWNER_COOKIE, signOwner(nick), {
-        maxAge: GLEBINA.OWNER_COOKIE_MAX_AGE_MS,
-        sameSite: 'lax',
-        secure: secureCookies(res.req.protocol),
-        path: '/'
-    });
-}
-
-const TRIM_TO_TOP5 = `DELETE FROM glebina_scores WHERE id NOT IN (
-    SELECT id FROM (SELECT id FROM glebina_scores ORDER BY score DESC, created_at ASC LIMIT 5) t
-)`;
-
-publicRouter.get('/glebina/token', limits.glebinaToken, (_req, res) => {
-    res.json({ token: signToken() });
-});
-
-publicRouter.get('/glebina/leaderboard', limits.publicResource, async (_req, res) => {
-    try {
-        const leaderboard = await getTop5();
-        const fifthPlaceScore = leaderboard.length >= 5 ? leaderboard[leaderboard.length - 1].score : null;
-        res.json({ leaderboard, fifthPlaceScore });
-    } catch (error) {
-        console.error('Error fetching glebina leaderboard:', error);
-        res.status(500).json({ message: 'Błąd serwera' });
-    }
-});
-
-publicRouter.post('/glebina/score', limits.glebinaScore, validateOrigin, async (req, res) => {
-    try {
-        const tokenInfo = verifyToken(req.body?.token);
-        if (!tokenInfo) {
-            res.status(400).json({ ok: false, message: 'Nieprawidłowa lub wygasła sesja gry. Zanurz się ponownie.' });
-            return;
-        }
-
-        const nick = validateNick(req.body?.nick);
-        if (!nick) {
-            res.status(400).json({ ok: false, message: 'Nieprawidłowy nick (2-16 znaków: litery, cyfry, spacja, _ lub -).' });
-            return;
-        }
-
-        const ownerNick = verifyOwnerCookie(parseCookieHeader(req.headers.cookie, GLEBINA.OWNER_COOKIE));
-        if (ownerNick && ownerNick !== nick) {
-            res.status(403).json({
-                ok: false,
-                qualified: false,
-                message: `Na tym urządzeniu masz już zapisany nick "${ownerNick}" i możesz aktualizować tylko jego wynik. Inny nick wymaga innej przeglądarki lub urządzenia.`
-            });
-            return;
-        }
-
-        const score = Math.floor(Number(req.body?.score));
-        if (!Number.isFinite(score) || score <= 0 || score > GLEBINA.HARD_CAP) {
-            res.status(400).json({ ok: false, message: 'Nieprawidłowy wynik.' });
-            return;
-        }
-
-        const maxPlausible = Math.floor((tokenInfo.age / 1000) * GLEBINA.MAX_M_PER_S) + GLEBINA.SCORE_BUFFER;
-        if (score > maxPlausible) {
-            console.warn(`[SECURITY] Głębina: odrzucony wynik ${score} m w ${Math.floor(tokenInfo.age / 1000)} s - IP: ${req.realIP}`);
-            res.status(400).json({ ok: false, message: 'Wynik odrzucony jako nieprawdopodobny dla czasu trwania zanurzenia.' });
-            return;
-        }
-
-        const ip = req.realIP;
-        const nickRow = await selectOne<{ id: number; score: number }>('SELECT id, score FROM glebina_scores WHERE nick = ?', [nick]);
-        const ipRows = await select<{ id: number }>('SELECT id FROM glebina_scores WHERE ip_address = ?', [ip]);
-        const otherIpRows = nickRow ? ipRows.filter(row => row.id !== nickRow.id) : ipRows;
-        const ipHasFreeSlot = otherIpRows.length < GLEBINA.MAX_ENTRIES_PER_IP;
-
-        if (nickRow) {
-            if (score <= nickRow.score) {
-                res.status(400).json({
-                    ok: false,
-                    qualified: false,
-                    message: `Masz już wynik ${nickRow.score} m jako "${nick}" w rankingu, ten go nie poprawia.`
-                });
-                return;
-            }
-            if (!ipHasFreeSlot) {
-                res.status(400).json({
-                    ok: false,
-                    qualified: false,
-                    message: `Z tego adresu IP masz już ${GLEBINA.MAX_ENTRIES_PER_IP} inne wpisy w rankingu, to limit na jedno IP.`
-                });
-                return;
-            }
-            await execute('UPDATE glebina_scores SET score = ?, ip_address = ?, created_at = NOW() WHERE id = ?', [score, ip, nickRow.id]);
-            await execute(TRIM_TO_TOP5);
-            setOwnerCookie(res, nick);
-            res.json({ ok: true, qualified: true, leaderboard: await getTop5() });
-            return;
-        }
-
-        if (!ipHasFreeSlot) {
-            res.status(400).json({
-                ok: false,
-                qualified: false,
-                message: `Z tego adresu IP masz już ${GLEBINA.MAX_ENTRIES_PER_IP} wpisy w rankingu (limit na adres). Zaktualizuj jeden z nich, podając jego nick.`
-            });
-            return;
-        }
-
-        const throttle = await selectOne<{ attempts_in_window: number; window_started_at: Date }>(
-            'SELECT attempts_in_window, window_started_at FROM glebina_ip_throttle WHERE ip_address = ?',
-            [ip]
-        );
-        const windowExpired = !throttle || Date.now() - new Date(throttle.window_started_at).getTime() >= GLEBINA.NEW_ENTRY_WINDOW_MS;
-        if (!windowExpired && throttle.attempts_in_window >= GLEBINA.NEW_ENTRIES_PER_WINDOW) {
-            // Celowo bez szczegółów limitu: to zabezpieczenie, nie funkcja dla gracza.
-            res.status(429).json({ ok: false, qualified: false, message: 'Nie udało się zapisać wyniku.' });
-            return;
-        }
-
-        const stats = await selectOne<{ c: number; low: number | null }>('SELECT COUNT(*) AS c, MIN(score) AS low FROM glebina_scores');
-        const count = Number(stats?.c ?? 0);
-        const low = Number(stats?.low ?? 0);
-        if (count >= 5 && score <= low) {
-            res.json({ ok: false, qualified: false, message: `To za mało na TOP 5 (potrzeba więcej niż ${low} m).`, fifthPlaceScore: low });
-            return;
-        }
-
-        await execute('INSERT INTO glebina_scores (nick, score, ip_address, created_at) VALUES (?, ?, ?, NOW())', [nick, score, ip]);
-        await execute(TRIM_TO_TOP5);
-        if (windowExpired) {
-            await execute(
-                'INSERT INTO glebina_ip_throttle (ip_address, attempts_in_window, window_started_at) VALUES (?, 1, NOW()) ON DUPLICATE KEY UPDATE attempts_in_window = 1, window_started_at = NOW()',
-                [ip]
-            );
-        } else {
-            await execute('UPDATE glebina_ip_throttle SET attempts_in_window = attempts_in_window + 1 WHERE ip_address = ?', [ip]);
-        }
-
-        setOwnerCookie(res, nick);
-        res.json({ ok: true, qualified: true, leaderboard: await getTop5() });
-    } catch (error) {
-        console.error('Error saving glebina score:', error);
-        res.status(500).json({ ok: false, message: 'Błąd serwera' });
-    }
-});

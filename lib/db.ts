@@ -63,16 +63,6 @@ async function columnExists(table: string, column: string): Promise<boolean> {
     return Number(row?.count) > 0;
 }
 
-async function indexExists(table: string, index: string, uniqueOnly = false): Promise<boolean> {
-    const row = await selectOne<{ count: number }>(
-        `SELECT COUNT(*) AS count FROM INFORMATION_SCHEMA.STATISTICS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?
-         ${uniqueOnly ? 'AND NON_UNIQUE = 0' : ''}`,
-        [table, index]
-    );
-    return Number(row?.count) > 0;
-}
-
 const TABLE_OPTIONS = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 
 /**
@@ -348,47 +338,6 @@ export async function initDatabase(): Promise<void> {
         ) ${TABLE_OPTIONS}`);
     if (!(await columnExists('shared_files', 'preview_enabled'))) {
         await execute('ALTER TABLE shared_files ADD COLUMN preview_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER expires_at');
-    }
-
-    // Głębina: TOP 5, jeden wpis na nick
-    await execute(`
-        CREATE TABLE IF NOT EXISTS glebina_scores (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            nick VARCHAR(20) NOT NULL,
-            score INT NOT NULL,
-            ip_address VARCHAR(45) NOT NULL UNIQUE,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_score (score)
-        ) ${TABLE_OPTIONS}`);
-
-    // Wpis jest przypisany do nicku, a nie do IP: zmiana sieci nie tworzy
-    // duplikatu. IP zostaje jako zwykły indeks do throttlingu nowych wpisów.
-    if (await indexExists('glebina_scores', 'ip_address', true)) {
-        await execute('ALTER TABLE glebina_scores DROP INDEX ip_address');
-        await execute('ALTER TABLE glebina_scores ADD INDEX idx_ip_address (ip_address)');
-    }
-    if (!(await indexExists('glebina_scores', 'idx_nick_unique'))) {
-        // Przed migracją mogły powstać duplikaty nicku: zostaje najlepszy wynik.
-        await execute(`
-            DELETE t1 FROM glebina_scores t1
-            INNER JOIN glebina_scores t2
-              ON t1.nick = t2.nick
-              AND (t1.score < t2.score OR (t1.score = t2.score AND t1.id > t2.id))
-        `);
-        await execute('ALTER TABLE glebina_scores ADD UNIQUE INDEX idx_nick_unique (nick)');
-    }
-
-    await execute(`
-        CREATE TABLE IF NOT EXISTS glebina_ip_throttle (
-            ip_address VARCHAR(45) NOT NULL PRIMARY KEY,
-            attempts_in_window INT NOT NULL DEFAULT 1,
-            window_started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ${TABLE_OPTIONS}`);
-    if (await columnExists('glebina_ip_throttle', 'last_attempt_at')) {
-        await execute('ALTER TABLE glebina_ip_throttle CHANGE COLUMN last_attempt_at window_started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP');
-    }
-    if (!(await columnExists('glebina_ip_throttle', 'attempts_in_window'))) {
-        await execute('ALTER TABLE glebina_ip_throttle ADD COLUMN attempts_in_window INT NOT NULL DEFAULT 1 AFTER ip_address');
     }
 
     const admins = await selectOne<{ count: number }>('SELECT COUNT(*) AS count FROM admins');

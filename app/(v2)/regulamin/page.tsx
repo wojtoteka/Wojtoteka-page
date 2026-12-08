@@ -16,11 +16,10 @@ const TOC = [
     { id: 's5', label: 'Skracacz linków i pliki' },
     { id: 's6', label: 'API formularza i panel skrzynki' },
     { id: 's7', label: 'Powierzenie przetwarzania danych' },
-    { id: 's8', label: 'Ranking gry Głębina' },
-    { id: 's9', label: 'Odpowiedzialność' },
-    { id: 's10', label: 'Reklamacje' },
-    { id: 's11', label: 'Zmiany regulaminu' },
-    { id: 's12', label: 'Postanowienia końcowe' }
+    { id: 's8', label: 'Odpowiedzialność' },
+    { id: 's9', label: 'Reklamacje' },
+    { id: 's10', label: 'Zmiany regulaminu' },
+    { id: 's11', label: 'Postanowienia końcowe' }
 ];
 
 export default function Page() {
@@ -28,7 +27,7 @@ export default function Page() {
         <LegalPage
             title="Regulamin"
             subject="wojtoteka.ovh"
-            updated="4 października 2026"
+            updated="8 grudnia 2026"
             toc={TOC}
             note={
                 <p>
@@ -52,7 +51,6 @@ export default function Page() {
             <li>formularz kontaktowy (<a href="/kontakt">/kontakt</a>)</li>
             <li>skracacz linków (<a href="/url">/url</a>) i pobieranie udostępnionych plików</li>
             <li>API formularza kontaktowego wraz z kontem w panelu skrzynki (<a href="/api">/api</a>, <a href="/panel">/panel</a>)</li>
-            <li>ranking gry przeglądarkowej Głębina</li>
             <li>pobieranie aplikacji udostępnianych na stronie</li>
             </ul>
             <p>Bot RoyalCasino oraz aplikacje mobilne mają własne regulaminy lub polityki prywatności, które mają pierwszeństwo przed tym Regulaminem w zakresie tych usług.</p>
@@ -100,19 +98,17 @@ export default function Page() {
             <li>usługodawca pomaga Ci w realizacji praw osób, których dane dotyczą, i niezwłocznie informuje o naruszeniu ochrony danych</li>
             <li>po zakończeniu korzystania z usługi dane są usuwane</li>
             </ul>
-            <h2 id="s8">8. Ranking gry Głębina</h2>
-            <p>Nick zgłaszany do rankingu nie może być obraźliwy, wulgarny ani podszywać się pod inną osobę. Takie wpisy oraz wyniki uzyskane nieuczciwie usuwamy.</p>
-            <h2 id="s9">9. Odpowiedzialność</h2>
+            <h2 id="s8">8. Odpowiedzialność</h2>
             <ul>
             <li>Dokładamy starań, żeby strona działała bez przerw, ale nie gwarantujemy jej ciągłej dostępności. Przerwy techniczne mogą wystąpić bez uprzedzenia</li>
             <li>Nie odpowiadamy za skutki korzystania ze strony niezgodnie z Regulaminem</li>
             <li>Ograniczenia odpowiedzialności obowiązują w granicach dopuszczalnych przez prawo i nie wyłączają praw, które przysługują konsumentom na mocy przepisów bezwzględnie obowiązujących</li>
             </ul>
-            <h2 id="s10">10. Reklamacje</h2>
+            <h2 id="s9">9. Reklamacje</h2>
             <p>Reklamacje dotyczące usług zgłaszasz na adres <a href="mailto:kontakt@wojtoteka.ovh">kontakt@wojtoteka.ovh</a> lub przez <a href="/kontakt">formularz kontaktowy</a>. Opisz problem i podaj adres do odpowiedzi. Odpowiadamy w ciągu <strong>14 dni</strong> od otrzymania reklamacji.</p>
-            <h2 id="s11">11. Zmiany regulaminu</h2>
+            <h2 id="s10">10. Zmiany regulaminu</h2>
             <p>Możemy zmienić Regulamin, np. przy nowych funkcjach strony lub zmianie przepisów. Datę zmiany pokazujemy na górze dokumentu. Posiadaczy kont w panelu informujemy o istotnych zmianach mailem co najmniej 14 dni przed ich wejściem w życie.</p>
-            <h2 id="s12">12. Postanowienia końcowe</h2>
+            <h2 id="s11">11. Postanowienia końcowe</h2>
             <p>Regulamin podlega prawu <strong>Rzeczypospolitej Polskiej</strong>. Konsument może skorzystać z pozasądowych sposobów rozwiązywania sporów, np. z pomocy miejskiego lub powiatowego rzecznika konsumentów.</p>
         </LegalPage>
     );
