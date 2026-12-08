@@ -164,6 +164,18 @@ html:has(.v2)::-webkit-scrollbar-corner {
     font-weight: 800;
 }
 
+/* Etykieta [01] jako nagłówek sekcji: wygląda jak zwykła etykieta,
+   a czytniki ekranu dalej widzą w niej nagłówek. */
+.v2 :is(h2, h3).v2-label {
+    font-family: var(--font-body);
+    font-stretch: 100%;
+    font-weight: 500;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-wrap: wrap;
+}
+
 /* Nagłówki, etykiety [01] i wielkie liczby to grafika, a nie tekst do zaznaczania:
    zwykła strzałka zamiast kursora tekstowego. Linki w środku dalej mają rączkę. */
 .v2 :is(h1, h2, h3, dt, dd, .v2-label, .v2-line) {
