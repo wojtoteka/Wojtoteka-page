@@ -151,50 +151,104 @@
     transform: scale(0.3);
 }
 
-/* Dymek z liczbą kontrybucji: pojawia się od razu po najechaniu,
-   bez czekania na podpowiedź przeglądarki. Treść jest w data-tip. */
-.grid .cell {
-    position: relative;
-}
-
-.grid .cell::after {
-    content: attr(data-tip);
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    translate: -50% 0;
-    padding: 7px 10px;
-    white-space: pre;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1.35;
-    color: var(--ink);
-    background: var(--chalk);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
-    pointer-events: none;
-    visibility: hidden;
-}
-
-/* Skrajne tygodnie: dymek przylega do krawędzi kalendarza, a nie wystaje za ekran. */
-.grid .cell[data-edge='start']::after {
-    left: 0;
-    translate: none;
-}
-
-.grid .cell[data-edge='end']::after {
-    left: auto;
-    right: 0;
-    translate: none;
-}
-
 .grid .cell:hover {
-    z-index: 2;
     outline: 2px solid var(--chalk);
     outline-offset: 1px;
 }
 
-.grid .cell:hover::after {
-    visibility: visible;
+/* ---------- Dymek nad kratką (CalendarTip) ----------
+   Duża liczba jak w rekordach, podpis jak etykiety strony
+   i żółte narożniki jak ramki wokół grafik. */
+
+.tipArea {
+    position: relative;
+}
+
+.tip {
+    --c: var(--volt);
+    --len: 7px;
+    position: absolute;
+    z-index: 3;
+    translate: -50% calc(-100% - 14px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 10px 14px;
+    white-space: nowrap;
+    background: color-mix(in oklab, var(--ink) 94%, transparent);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+    pointer-events: none;
+    animation: tipIn 0.16s var(--ease);
+}
+
+.tip::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    background:
+        linear-gradient(var(--c), var(--c)) left top / var(--len) 2px,
+        linear-gradient(var(--c), var(--c)) left top / 2px var(--len),
+        linear-gradient(var(--c), var(--c)) right top / var(--len) 2px,
+        linear-gradient(var(--c), var(--c)) right top / 2px var(--len),
+        linear-gradient(var(--c), var(--c)) left bottom / var(--len) 2px,
+        linear-gradient(var(--c), var(--c)) left bottom / 2px var(--len),
+        linear-gradient(var(--c), var(--c)) right bottom / var(--len) 2px,
+        linear-gradient(var(--c), var(--c)) right bottom / 2px var(--len);
+    background-repeat: no-repeat;
+}
+
+/* Kreska od dymka do kratki: przy krawędzi kalendarza dymek się przesuwa, kreska nie. */
+.tip::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + 1px);
+    left: calc(50% + var(--pin, 0px));
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    background: var(--c);
+}
+
+.tipNum {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: 2rem;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    color: var(--volt);
+}
+
+.tipText {
+    display: grid;
+    gap: 4px;
+    font-size: 0.625rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--chalk);
+}
+
+.tipDay {
+    color: var(--ash);
+}
+
+/* Dzień bez zmian: dymek przygasa. */
+.tip[data-zero] {
+    --c: var(--line-strong);
+}
+
+.tip[data-zero] .tipNum {
+    color: var(--ash);
+}
+
+@keyframes tipIn {
+    from {
+        opacity: 0;
+        translate: -50% calc(-100% - 8px);
+    }
 }
 
 .caption {
@@ -316,13 +370,6 @@ span.langIcon {
     /* Ostatnie pół roku: przy całym roku kratki miałyby 5 px. */
     .grid .cell[data-old] {
         display: none;
-    }
-
-    /* Na telefonie kalendarz zaczyna się później, więc lewa krawędź to inne tygodnie. */
-    .grid .cell[data-edge-m]::after {
-        left: 0;
-        right: auto;
-        translate: none;
     }
 
     /* Nazwa i liczba w jednym rzędzie, pasek pod nimi na całą szerokość. */

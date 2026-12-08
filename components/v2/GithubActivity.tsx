@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { getGithubStats } from '@/lib/github';
 import { plural } from '@/lib/plural';
 import { LANGUAGE_ICONS, PROFILES } from '@/lib/profile';
+import { CalendarTip } from './CalendarTip';
 import { Scramble } from './Scramble';
 import styles from './GithubActivity.module.css';
 
@@ -10,9 +11,6 @@ const formatDay = (date: string) => dayName.format(new Date(`${date}T00:00:00Z`)
 
 /** Na telefonie kalendarz pokazuje tylko ostatnie tygodnie, żeby kratki nie były za małe. */
 const MOBILE_WEEKS = 26;
-
-/** Przy tylu skrajnych tygodniach dymek z liczbą kontrybucji przylega do krawędzi, żeby nie wyjechał za ekran. */
-const TIP_EDGE = 5;
 
 /**
  * Rok na GitHubie: liczba kontrybucji, kalendarz jak na profilu (w kolorach strony),
@@ -80,23 +78,24 @@ export async function GithubActivity({ label }: { label: string }) {
 
             {gh.days.length > 0 && (
                 <figure className={styles.calendar} data-reveal>
-                    <div className={styles.grid} style={{ '--weeks': weeks, '--weeks-m': MOBILE_WEEKS } as CSSProperties} aria-hidden="true">
-                        {gh.days.map((day, i) => {
-                            const week = Math.floor((i + offset) / 7);
-                            return (
-                                <span
-                                    key={day.date}
-                                    className={styles.cell}
-                                    data-level={day.level}
-                                    data-old={week < weeks - MOBILE_WEEKS || undefined}
-                                    data-tip={`${day.count} ${plural(day.count, ['kontrybucja', 'kontrybucje', 'kontrybucji'])}\n${formatDay(day.date)}`}
-                                    data-edge={week < TIP_EDGE ? 'start' : week >= weeks - TIP_EDGE ? 'end' : undefined}
-                                    data-edge-m={week >= weeks - MOBILE_WEEKS && week < weeks - MOBILE_WEEKS + TIP_EDGE || undefined}
-                                    style={{ '--w': week, gridRowStart: i === 0 ? offset + 1 : undefined } as CSSProperties}
-                                />
-                            );
-                        })}
-                    </div>
+                    <CalendarTip>
+                        <div className={styles.grid} style={{ '--weeks': weeks, '--weeks-m': MOBILE_WEEKS } as CSSProperties} aria-hidden="true">
+                            {gh.days.map((day, i) => {
+                                const week = Math.floor((i + offset) / 7);
+                                return (
+                                    <span
+                                        key={day.date}
+                                        className={styles.cell}
+                                        data-level={day.level}
+                                        data-old={week < weeks - MOBILE_WEEKS || undefined}
+                                        data-count={day.count}
+                                        data-day={formatDay(day.date)}
+                                        style={{ '--w': week, gridRowStart: i === 0 ? offset + 1 : undefined } as CSSProperties}
+                                    />
+                                );
+                            })}
+                        </div>
+                    </CalendarTip>
                     <figcaption className={styles.caption}>
                         <span>Każda kratka to jeden dzień. Im jaśniejsza, tym więcej zmian.</span>
                         <span className={styles.legend} aria-hidden="true">
