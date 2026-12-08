@@ -63,7 +63,19 @@ async function columnExists(table: string, column: string): Promise<boolean> {
     return Number(row?.count) > 0;
 }
 
+async function tableExists(table: string): Promise<boolean> {
+    const row = await selectOne<{ count: number }>(
+        `SELECT COUNT(*) AS count FROM INFORMATION_SCHEMA.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?`,
+        [table]
+    );
+    return Number(row?.count) > 0;
+}
+
 const TABLE_OPTIONS = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+
+/** Tabele rankingu gry Głębina: gra i ranking zniknęły ze strony w grudniu 2026. */
+const REMOVED_TABLES = ['glebina_scores', 'glebina_ip_throttle'];
 
 /**
  * Tworzy brakujące tabele i dokłada kolumny dodane w kolejnych wersjach.
@@ -338,6 +350,16 @@ export async function initDatabase(): Promise<void> {
         ) ${TABLE_OPTIONS}`);
     if (!(await columnExists('shared_files', 'preview_enabled'))) {
         await execute('ALTER TABLE shared_files ADD COLUMN preview_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER expires_at');
+    }
+
+    // Pierwszy start po usunięciu gry kasuje tabele jej rankingu razem ze wszystkimi
+    // wpisami. Przy kolejnych startach tabel już nie ma, więc nic się nie dzieje.
+    for (const table of REMOVED_TABLES) {
+        if (await tableExists(table)) {
+            const rows = await selectOne<{ count: number }>(`SELECT COUNT(*) AS count FROM \`${table}\``);
+            await execute(`DROP TABLE \`${table}\``);
+            console.log(`[DB] Usunięto starą tabelę ${table} (wpisów: ${Number(rows?.count) || 0})`);
+        }
     }
 
     const admins = await selectOne<{ count: number }>('SELECT COUNT(*) AS count FROM admins');
