@@ -120,15 +120,36 @@ html:has(.v2)::-webkit-scrollbar-corner {
     mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 25%, transparent 80%);
 }
 
-/* Ciepła poświata, która powoli idzie za kursorem (pozycję ustawia V2Effects). */
+/* Ciepła poświata w tle. Żółta plama na dole stoi w miejscu i jest tłem warstwy. */
 .v2-glow {
     position: fixed;
     inset: 0;
     z-index: -1;
+    overflow: hidden;
     pointer-events: none;
-    background:
-        radial-gradient(640px circle at var(--mx, 72%) var(--my, 18%), rgb(255 91 31 / 0.14), transparent 62%),
-        radial-gradient(900px circle at 10% 110%, rgb(244 211 60 / 0.05), transparent 60%);
+    background: radial-gradient(900px circle at 10% 110%, rgb(244 211 60 / 0.05), transparent 60%);
+}
+
+/*
+ * Pomarańczowa plama, która powoli idzie za kursorem. V2Effects przesuwa ją przez
+ * transform, więc karta graficzna przesuwa gotowy obrazek i nic nie trzeba malować od nowa.
+ * Bez ruchu myszy środek stoi w 72% / 18% ekranu. Promień gradientu to 640px, ale od 62%
+ * (ok. 397px) jest już przezroczysty, więc wystarcza kwadrat 800 na 800.
+ */
+.v2-glow-spot {
+    position: absolute;
+    left: 72%;
+    top: 18%;
+    width: 800px;
+    height: 800px;
+    margin: -400px 0 0 -400px;
+    background: radial-gradient(640px circle at 50% 50%, rgb(255 91 31 / 0.14), transparent 62%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .v2-glow-spot {
+        will-change: transform;
+    }
 }
 
 .v2 ::selection {
