@@ -28,6 +28,22 @@ export const STACK = [
     { name: 'Python', icon: 'py' }
 ];
 
+/**
+ * Ikony języków z sekcji "Rok w kodzie", po nazwie, jaką podaje GitHub.
+ * Te same pliki co w STACK, a GDScript ma logo Godota. Język spoza listy
+ * dostaje zamiast ikony swoje pierwsze litery.
+ */
+export const LANGUAGE_ICONS: Record<string, string> = {
+    HTML: 'html',
+    CSS: 'css',
+    JavaScript: 'js',
+    TypeScript: 'ts',
+    Kotlin: 'kotlin',
+    Python: 'py',
+    Dockerfile: 'docker',
+    GDScript: 'godot'
+};
+
 export interface Project {
     name: string;
     repo: string;

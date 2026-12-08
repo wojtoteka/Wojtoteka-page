@@ -190,7 +190,7 @@
 
 .langList li {
     display: grid;
-    grid-template-columns: 140px minmax(0, 1fr) 130px;
+    grid-template-columns: 184px minmax(0, 1fr) 130px;
     align-items: center;
     gap: 20px;
     padding-block: 10px;
@@ -198,10 +198,40 @@
 }
 
 .langName {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
     font-family: var(--font-display);
     font-stretch: 112%;
     font-weight: 800;
     text-transform: uppercase;
+}
+
+/* Logo języka jak w "Rzeczy, których używam": szare, po najechaniu na wiersz w kolorach. */
+.langIcon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    filter: grayscale(1) brightness(0.85);
+    opacity: 0.75;
+    transition: filter 0.35s ease, opacity 0.35s ease, transform 0.45s var(--ease);
+}
+
+/* Język bez ikony: pierwsze litery na kwadracie w kolorze strony. */
+span.langIcon {
+    border-radius: 7px;
+    background: var(--volt);
+    color: var(--ink);
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+}
+
+.langList li:hover .langIcon {
+    filter: none;
+    opacity: 1;
+    transform: rotate(-8deg) scale(1.08);
 }
 
 .langBar {

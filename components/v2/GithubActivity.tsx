@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { getGithubStats } from '@/lib/github';
 import { plural } from '@/lib/plural';
-import { PROFILES } from '@/lib/profile';
+import { LANGUAGE_ICONS, PROFILES } from '@/lib/profile';
 import { Scramble } from './Scramble';
 import styles from './GithubActivity.module.css';
 
@@ -111,7 +111,16 @@ export async function GithubActivity({ label }: { label: string }) {
                     <ul role="list" className={styles.langList}>
                         {gh.languages.map((lang, i) => (
                             <li key={lang.name} style={{ '--share': lang.repos / maxRepos, '--i': i } as CSSProperties}>
-                                <span className={styles.langName}>{lang.name}</span>
+                                <span className={styles.langName}>
+                                    {LANGUAGE_ICONS[lang.name] ? (
+                                        <img src={`/img/stack/${LANGUAGE_ICONS[lang.name]}.svg`} alt="" width={48} height={48} className={styles.langIcon} />
+                                    ) : (
+                                        <span className={styles.langIcon} aria-hidden="true">
+                                            {lang.name.slice(0, 2)}
+                                        </span>
+                                    )}
+                                    {lang.name}
+                                </span>
                                 <span className={styles.langBar} aria-hidden="true" />
                                 <span className={styles.langCount}>
                                     {Math.round((lang.repos / totalRepos) * 100)}%
