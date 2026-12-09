@@ -29,7 +29,7 @@ const COLUMNS = [
         title: 'Projekty',
         links: [
             { href: '/RoyalCasinoBot', label: 'RoyalCasino Bot' },
-            { href: 'https://github.com/wojtoteka/FishingParty_apk', label: 'Fishing Party', external: true, newTab: true },
+            { href: 'https://play.google.com/store/apps/details?id=wojtoteka.ovh.fishingparty&hl=pl', label: 'Fishing Party', external: true, newTab: true },
             { href: 'https://kajet.wojtoteka.ovh', label: 'Kajet', external: true }
         ]
     },

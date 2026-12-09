@@ -328,7 +328,14 @@
 
 @media (max-width: 900px) {
     .stage {
-        padding-block: calc(var(--head-h) + 12px) 40px;
+        padding-block: calc(var(--head-h) + 12px) 56px;
+    }
+
+    /* Na telefonie przycisk "Pobierz" jest na dole planszy, więc następna plansza
+       zasłaniała go od razu. Odstęp daje kawałek przewijania, w którym plansza
+       stoi w miejscu i przycisk łatwo kliknąć, zanim wjedzie następna. */
+    .stage:not(:last-child) {
+        margin-bottom: 45svh;
     }
 
     .art,
