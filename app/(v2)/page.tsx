@@ -25,7 +25,7 @@ export const metadata: Metadata = pageMeta({
 });
 
 const ABOUT =
-    'Cześć, jestem Wojtek i na co dzień zajmuję się stronami internetowymi. Robię je od wyglądu aż po serwer i bazę danych.';
+    'Cześć, jestem Wojtek i na co dzień zajmuję się stronami internetowymi. Robię je od wyglądu aż po serwer i bazę danych. Dodatkowo pasjonuję się informatyką.';
 
 // Technologie w dwóch pasach, które jadą w przeciwne strony.
 const STACK_A = STACK.slice(0, 7);
