@@ -9,10 +9,9 @@
     grid-column: 1 / -1;
 }
 
-/* ---------- 503 jako kontur, przez który przejeżdża linia skanu ---------- */
+/* ---------- 503 jako migający kontur ---------- */
 
 .code {
-    position: relative;
     grid-column: 1 / -1;
     overflow: hidden;
     font-family: var(--font-display);
@@ -26,23 +25,6 @@
     -webkit-text-stroke: max(2px, 0.008em) color-mix(in oklab, var(--chalk) 55%, var(--ink));
     user-select: none;
     animation: flicker 5s steps(1) infinite;
-}
-
-/* Pozioma żółta kreska zjeżdża z góry na dół i wraca, jak skaner. */
-.code::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 2px;
-    background: var(--volt);
-    box-shadow: 0 0 24px 4px rgb(244 211 60 / 0.35);
-    animation: scan 3.2s ease-in-out infinite alternate;
-}
-
-@keyframes scan {
-    to {
-        transform: translateY(calc(0.8em - 2px));
-    }
 }
 
 @keyframes flicker {

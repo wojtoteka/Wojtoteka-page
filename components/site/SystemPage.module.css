@@ -5,10 +5,9 @@
     padding-block: clamp(16px, 3vw, 40px) clamp(40px, 6vw, 80px);
 }
 
-/* Kod konturem, przez który przejeżdża żółta linia skanu. Rozmiar liczony
-   od szerokości kolumny i liczby znaków, więc "Wkrótce" też się mieści. */
+/* Kod konturem. Rozmiar liczony od szerokości kolumny i liczby znaków,
+   więc "Wkrótce" też się mieści. */
 .code {
-    position: relative;
     overflow: hidden;
     font-family: var(--font-display);
     font-stretch: 125%;
@@ -23,29 +22,9 @@
     user-select: none;
 }
 
-.code::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 2px;
-    background: var(--volt);
-    box-shadow: 0 0 24px 4px rgb(244 211 60 / 0.35);
-    animation: scan 3.2s ease-in-out infinite alternate;
-}
-
 /* Kreska nad Ó wystaje ponad wiersz (interlinia 0,82), a overflow: hidden ją ucinał. */
 .code[data-marks] {
     padding-top: 0.16em;
-}
-
-.code[data-marks]::after {
-    top: 0.16em;
-}
-
-@keyframes scan {
-    to {
-        transform: translateY(calc(0.82em - 2px));
-    }
 }
 
 .copy {

@@ -1,7 +1,8 @@
 import { select } from '@/lib/db';
 
 // Tryb konserwacji czytany z site_settings, trzymany w pamięci przez 15 s,
-// żeby nie pytać bazy przy każdym żądaniu.
+// żeby nie pytać bazy przy każdym żądaniu. Pamięć jest w globalThis, bo Express
+// i Next.js (strona /budowa) ładują ten moduł osobno, a mają widzieć to samo.
 
 interface MaintenanceConfig {
     mode: 'off' | 'full' | 'paths';
@@ -9,14 +10,18 @@ interface MaintenanceConfig {
     ts: number;
 }
 
-let cache: MaintenanceConfig = { mode: 'off', paths: [], ts: 0 };
+const shared = globalThis as typeof globalThis & { __wojtotekaMaintenance?: MaintenanceConfig };
+
+function current(): MaintenanceConfig {
+    return (shared.__wojtotekaMaintenance ??= { mode: 'off', paths: [], ts: 0 });
+}
 
 export function invalidateMaintenanceCache(): void {
-    cache.ts = 0;
+    current().ts = 0;
 }
 
 export async function getMaintenanceConfig(): Promise<MaintenanceConfig> {
-    if (Date.now() - cache.ts < 15000) return cache;
+    if (Date.now() - current().ts < 15000) return current();
     try {
         const rows = await select<{ key: string; value: string }>(
             'SELECT `key`, `value` FROM site_settings WHERE `key` IN (?, ?)',
@@ -30,11 +35,11 @@ export async function getMaintenanceConfig(): Promise<MaintenanceConfig> {
             paths = [];
         }
         const mode = ['full', 'paths'].includes(settings.maintenance_mode) ? (settings.maintenance_mode as 'full' | 'paths') : 'off';
-        cache = { mode, paths, ts: Date.now() };
+        shared.__wojtotekaMaintenance = { mode, paths, ts: Date.now() };
     } catch {
         // Baza niedostępna: zostawiamy poprzedni stan zamiast blokować stronę.
     }
-    return cache;
+    return current();
 }
 
 /** Czy ścieżka jest objęta konserwacją (dotyczy też podstron: /gry obejmuje /gry/x). */
