@@ -20,7 +20,7 @@ i statystyki odwiedzin.
 **Domeny klientów (`/admin/domeny`).** Terminy odnowienia, ceny, usługi, kontakty i wpłaty. Jeden klient
 może mieć kilka domen. Datę wygaśnięcia podaje rejestr (RDAP, a gdy go brak, WHOIS na porcie 43, bez kluczy API),
 każda domena jest sprawdzana raz na dobę. Rejestry, które nie ujawniają daty (np. `.eu`), wymagają wpisania jej
-ręcznie. Maile z przypomnieniem idą domyślnie 30 i 14 dni przed końcem oraz w dniu wygaśnięcia, osobny mail
+ręcznie. Maile z przypomnieniem idą domyślnie 30, 14 i 7 dni przed końcem oraz w dniu wygaśnięcia, osobny mail
 potwierdza każdą zmianę terminu, także ręczną. Ręczne przedłużenie można cofnąć przez 7 dni. Gdy data w panelu i w rejestrze się różnią, liczy się
 późniejsza. Adres, progi i godzinę ustawia się w panelu, a listę można wkleić z notatnika.
 Kod: [`lib/domains/`](lib/domains), [`server/routes/domains.ts`](server/routes/domains.ts).

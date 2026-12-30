@@ -321,6 +321,13 @@ export async function initDatabase(): Promise<void> {
         await execute('INSERT IGNORE INTO site_settings (`key`, `value`) VALUES (?, ?)', [key, value]);
     }
 
+    // Jednorazowo: doszło przypomnienie o domenach na tydzień przed. Zmienia tylko dawne domyślne progi,
+    // a znacznik pilnuje, żeby usunięty później tydzień nie wracał przy każdym starcie.
+    const week = await execute("INSERT IGNORE INTO site_settings (`key`, `value`) VALUES ('domains_week_added', '1')");
+    if (week.affectedRows === 1) {
+        await execute("UPDATE site_settings SET `value` = '30, 14, 7, 0' WHERE `key` = 'domains_thresholds' AND `value` = '30, 14, 0'");
+    }
+
     const bioCount = await selectOne<{ count: number }>('SELECT COUNT(*) AS count FROM bio_links');
     if (Number(bioCount?.count) === 0) {
         await execute(`

@@ -161,7 +161,7 @@ class EmailNotifier {
 
     /** Przypomnienia i zmiany dat domen. Rzuca błąd, bo panel pokazuje, dlaczego mail nie wyszedł. */
     async sendDomainMail(to: string, mail: MailTemplate): Promise<void> {
-        await this.transporter.sendMail({ from: `"Wojtoteka: domeny" <${this.from}>`, to, ...mail });
+        await this.transporter.sendMail({ from: `"Wojtoteka" <${this.from}>`, to, ...mail });
         console.log('[SMTP] Wysłano mail o domenach do:', to);
     }
 

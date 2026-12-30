@@ -310,7 +310,7 @@ export async function getDomainSettings(): Promise<DomainSettings> {
     return {
         email: saved.email ?? '',
         recipient: saved.email || mailer.recipientEmail || '',
-        thresholds: parseThresholds(saved.thresholds) ?? [30, 14, 0],
+        thresholds: parseThresholds(saved.thresholds) ?? [30, 14, 7, 0],
         hour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 8,
         reminders: saved.reminders !== 'off',
         renewalMail: saved.renewal_mail !== 'off',

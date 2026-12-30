@@ -265,7 +265,7 @@ domainsRouter.put(
         const email = str(req.body.email).trim();
         if (email && !EMAIL_REGEX.test(email)) throw new InputError('Adres do przypomnień wygląda na niepełny.');
         const thresholds = parseThresholds(req.body.thresholds);
-        if (!thresholds) throw new InputError('Dni to liczby od 0 do 365, np. 30, 14, 0.');
+        if (!thresholds) throw new InputError('Dni to liczby od 0 do 365, np. 30, 14, 7, 0.');
         const hour = Number(req.body.hour);
         if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw new InputError('Wybierz godzinę od 0 do 23.');
         const flag = (value: unknown) => (value ? 'on' : 'off');
