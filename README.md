@@ -17,6 +17,8 @@ blokady IP (formularz albo cała strona, na czas lub na stałe), ogłoszenia na 
 podstronach, krótkie linki, pliki, linki na stronie głównej, wysyłka maili, tryb konserwacji
 i statystyki odwiedzin. „Odpowiedz” przy wiadomości otwiera wysyłkę maila z gotowym odbiorcą,
 tematem `Re:` i cytatem, a odpowiedź na taki mail trafia już na kontakt@wojtoteka.ovh.
+W trybie konserwacji zalogowany administrator może włączyć „Podgląd dla mnie” i widzieć zamknięte strony
+normalnie, ze znacznikiem w rogu, podczas gdy goście widzą stronę przerwy.
 
 **Domeny klientów (`/admin/domeny`).** Terminy odnowienia, ceny, usługi, kontakty i wpłaty. Jeden klient
 może mieć kilka domen. Datę wygaśnięcia podaje rejestr (RDAP, a gdy go brak, WHOIS na porcie 43, bez kluczy API),

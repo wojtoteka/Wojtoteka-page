@@ -113,6 +113,7 @@ function MaintenanceForm() {
     const { toast } = useFeedback();
     const [mode, setMode] = useState<Mode | null>(null);
     const [paths, setPaths] = useState<string | null>(null);
+    const [preview, setPreview] = useState<boolean | null>(null);
 
     const savedMode = (data?.settings.maintenance_mode as Mode) || 'off';
     const savedPaths = (() => {
@@ -124,6 +125,7 @@ function MaintenanceForm() {
     })();
     const currentMode = mode ?? savedMode;
     const currentPaths = paths ?? savedPaths;
+    const currentPreview = preview ?? data?.settings.maintenance_preview === '1';
 
     async function save(event: FormEvent) {
         event.preventDefault();
@@ -131,7 +133,7 @@ function MaintenanceForm() {
         const result = await api('/api/admin/site-settings', {
             method: 'PUT',
             loginPath: LOGIN,
-            json: { maintenance_mode: currentMode, maintenance_paths: list }
+            json: { maintenance_mode: currentMode, maintenance_paths: list, maintenance_preview: currentPreview }
         });
         toast(
             result.ok ? (currentMode === 'off' ? 'Strona działa normalnie.' : 'Zapisano. Tryb konserwacji jest włączony.') : result.data.message || 'Nie zapisano.',
@@ -142,7 +144,7 @@ function MaintenanceForm() {
     return (
         <form className={ui.block} onSubmit={save}>
             <h2 className={ui.blockTitle}>Tryb konserwacji</h2>
-            <p className="muted">Odwiedzający zobaczą stronę „Trwają prace na stronie”. Panele, API i gry działają dalej. Dopisanie ?dev do adresu omija tę stronę.</p>
+            <p className="muted">Odwiedzający zobaczą stronę „Trwają prace na stronie”. Panele i API działają dalej. Dopisanie ?dev do adresu omija tę stronę.</p>
             <fieldset className={ui.fieldset}>
                 <legend>Tryb</legend>
                 <div className={ui.options}>
@@ -164,6 +166,14 @@ function MaintenanceForm() {
                     <p className="hint">Ścieżka zaczyna się od /. Obejmuje też podstrony: /gry obejmuje /gry/cokolwiek.</p>
                 </div>
             )}
+            <div className="field">
+                <label className="check">
+                    <input type="checkbox" checked={currentPreview} onChange={event => setPreview(event.target.checked)} /> Podgląd dla mnie
+                </label>
+                <p className="hint">
+                    Gdy jesteś tu zalogowany, widzisz zamknięte strony normalnie, z małym znacznikiem w rogu. Goście dalej widzą stronę przerwy.
+                </p>
+            </div>
             <div className={ui.formActions}>
                 <button type="submit" className="btn btn-primary">
                     Zapisz tryb

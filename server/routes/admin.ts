@@ -687,7 +687,7 @@ async function saveSetting(key: string, value: string): Promise<void> {
 
 adminRouter.put('/site-settings', async (req, res) => {
     try {
-        const { tagline, maintenance_mode, maintenance_paths } = req.body as Record<string, unknown>;
+        const { tagline, maintenance_mode, maintenance_paths, maintenance_preview } = req.body as Record<string, unknown>;
 
         if (tagline !== undefined) {
             if (typeof tagline !== 'string' || tagline.length > 200) {
@@ -702,6 +702,10 @@ adminRouter.put('/site-settings', async (req, res) => {
                 return;
             }
             await saveSetting('maintenance_mode', String(maintenance_mode));
+            invalidateMaintenanceCache();
+        }
+        if (maintenance_preview !== undefined) {
+            await saveSetting('maintenance_preview', maintenance_preview === true ? '1' : '0');
             invalidateMaintenanceCache();
         }
         if (maintenance_paths !== undefined) {

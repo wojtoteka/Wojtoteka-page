@@ -12,11 +12,13 @@ import { pool, initDatabase, testConnection } from '@/lib/db';
 import { clientIp } from '@/lib/client-ip';
 import { mailer } from '@/lib/mailer';
 import { Message } from '@/lib/models/message';
-import { CLIENT_IP_HEADER, sanitizeIp } from '@/lib/security';
+import { isUnderMaintenance } from '@/lib/maintenance';
+import { ADMIN_PREVIEW_HEADER, CLIENT_IP_HEADER, sanitizeIp } from '@/lib/security';
+import { isAdminVisit } from '@/server/auth';
 import { deleteExpiredShortUrls } from '@/lib/shortener';
 import { deleteExpiredFiles, ensureUploadsDir } from '@/lib/files';
 import { blockedPage } from '@/server/blocked-page';
-import { getMaintenanceConfig, isUnderMaintenance } from '@/server/maintenance';
+import { getMaintenanceConfig } from '@/server/maintenance';
 import { getTrackedPaths } from '@/server/tracked-paths';
 import { limits } from '@/server/middleware';
 import { publicRouter } from '@/server/routes/public';
@@ -201,6 +203,7 @@ app.use(async (req, res, nextFn) => {
 
 // ---------- Tryb konserwacji ----------
 app.use(async (req, res, nextFn) => {
+    delete req.headers[ADMIN_PREVIEW_HEADER]; // ustawiamy go tylko my, niżej
     if (req.method !== 'GET' || preview) return nextFn();
     // ?dev omija stronę budowy, żeby dało się podejrzeć stronę w trakcie prac.
     // To nie jest zabezpieczenie, tylko wygodny przełącznik dla autora.
@@ -221,7 +224,15 @@ app.use(async (req, res, nextFn) => {
     }
     try {
         const config = await getMaintenanceConfig();
-        if (isUnderMaintenance(config, p)) {
+        const closed = isUnderMaintenance(config, p);
+        // Podgląd: zalogowany administrator widzi zamknięte strony normalnie. Nagłówek dostają też
+        // strony otwarte, bo przejście z nich na zamkniętą nie przeładowuje układu ze znacznikiem.
+        if (config.mode !== 'off' && config.adminPreview && (await isAdminVisit(req, res))) {
+            req.headers[ADMIN_PREVIEW_HEADER] = '1';
+            res.locals.skipStats = closed;
+            return nextFn();
+        }
+        if (closed) {
             res.setHeader('Retry-After', '3600');
             await renderPage(req, res, '/budowa', 503);
             return;
@@ -266,8 +277,8 @@ app.use((req, res, nextFn) => {
 
 // ---------- Statystyki odwiedzin (tylko ścieżki istniejące w kodzie) ----------
 // Stoi za przekierowaniem folderów, żeby /folder i /folder/ nie liczyły się podwójnie.
-app.use((req, _res, nextFn) => {
-    if (req.method === 'GET' && !preview) {
+app.use((req, res, nextFn) => {
+    if (req.method === 'GET' && !preview && !res.locals.skipStats) {
         const cleanPath = req.path.replace(/\/$/, '') || '/';
         if (getTrackedPaths().has(cleanPath)) {
             pool.query(

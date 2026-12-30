@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { ReloadButton } from '@/components/site/ReloadButton';
 import { ErrorPage, type Way } from '@/components/v2/ErrorPage';
 import { GAMES } from '@/lib/games';
-import { getMaintenanceConfig, isUnderMaintenance } from '@/server/maintenance';
+import { isUnderMaintenance } from '@/lib/maintenance';
+import { getMaintenanceConfig } from '@/server/maintenance';
 import styles from './budowa.module.css';
 
 export const metadata: Metadata = {

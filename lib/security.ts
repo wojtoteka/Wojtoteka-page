@@ -49,6 +49,9 @@ export function sanitizeIp(value: unknown): string {
 /** Nagłówek, którym Express przekazuje do Next.js już ustalony adres klienta. */
 export const CLIENT_IP_HEADER = 'x-wojtoteka-client-ip';
 
+/** „1”, gdy Express potwierdził, że ogląda administrator z włączonym podglądem w czasie konserwacji. */
+export const ADMIN_PREVIEW_HEADER = 'x-wojtoteka-admin-preview';
+
 export function parseCookieHeader(header: string | undefined | null, name: string): string | null {
     if (!header) return null;
     for (const part of header.split(';')) {
