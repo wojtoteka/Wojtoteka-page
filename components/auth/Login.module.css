@@ -62,8 +62,25 @@
     padding: 0;
     color: var(--ash);
     font-weight: 600;
+    text-align: left;
     text-decoration: underline;
     text-underline-offset: 0.22em;
+}
+
+.links {
+    display: grid;
+    gap: 12px;
+}
+
+.account {
+    color: var(--chalk);
+    overflow-wrap: anywhere;
+}
+
+.backupCode {
+    font-size: var(--step-1);
+    letter-spacing: 0.12em;
+    max-width: 280px;
 }
 
 .textButton:hover {

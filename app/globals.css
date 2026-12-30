@@ -312,6 +312,10 @@ hr {
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
+.btn > svg {
+    flex: none;
+}
+
 .btn:active:not(:disabled) {
     transform: translateY(1px);
 }

@@ -18,7 +18,9 @@
 }
 
 .title {
-    font-size: clamp(2.5rem, 3vw + 1.5rem, var(--step-4));
+    /* 10vw: na telefonie „WIADOMOŚCI” ma się zmieścić w jednym wierszu także przy 320 px. */
+    font-size: min(10vw, clamp(2.5rem, 3vw + 1.5rem, var(--step-4)));
+    overflow-wrap: anywhere;
     line-height: 0.95;
     text-transform: uppercase;
     font-weight: 900;
@@ -220,6 +222,10 @@
     overflow-wrap: anywhere;
 }
 
+.nowrap {
+    white-space: nowrap;
+}
+
 .actions {
     display: flex;
     flex-wrap: wrap;
@@ -311,6 +317,49 @@
 }
 
 @media (max-width: 720px) {
+    /* Długi napis na przycisku łamie się, zamiast rozpychać stronę na małym telefonie. */
+    .block {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .formActions :global(.btn) {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    /* Tabela na telefonie: kolumny nie mieszczą się obok siebie, więc każdy wiersz jest kartą. */
+    .stack thead {
+        display: none;
+    }
+
+    .stack table,
+    .stack tbody,
+    .stack td {
+        display: block;
+    }
+
+    .stack tr {
+        display: grid;
+        justify-items: start;
+        gap: 6px;
+        padding: 14px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .stack tr:last-child {
+        border-bottom: 0;
+    }
+
+    .stack td {
+        padding: 0;
+        border: 0;
+    }
+
+    .stack td[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--ash);
+    }
+
     .grid2,
     .grid3 {
         grid-template-columns: minmax(0, 1fr);

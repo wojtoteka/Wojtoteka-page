@@ -5,7 +5,6 @@ import {
     contactMail,
     escapeHtml,
     failedLoginMail,
-    formatMultilineText,
     newAccountMail,
     resetCodeMail,
     type ApiMessageNotification,
@@ -50,21 +49,19 @@ class EmailNotifier {
         }
     }
 
+    /** Sam adres. SMTP_FROM bywa zapisane jako „Nazwa <adres>”, a nodemailer nie przyjmuje nazwy w adresie. */
     private get from(): string {
-        return process.env.SMTP_FROM || process.env.SMTP_USER || '';
+        const value = (process.env.SMTP_FROM || process.env.SMTP_USER || '').trim();
+        return /<([^<>]+)>/.exec(value)?.[1].trim() ?? value;
     }
 
     /** Nadawca maili ze strony. Własną nazwę ma tylko wysyłka z panelu („Wyślij email”). */
-    private get sender(): string {
-        return `"Wojtoteka" <${this.from}>`;
+    private get sender(): { name: string; address: string } {
+        return { name: 'Wojtoteka', address: this.from };
     }
 
     escapeHtml(value: unknown): string {
         return escapeHtml(value);
-    }
-
-    formatMultilineText(value: unknown): string {
-        return formatMultilineText(value);
     }
 
     async sendNewMessageNotification(data: ContactNotification): Promise<boolean> {
@@ -141,6 +138,8 @@ class EmailNotifier {
         subject: string;
         bodyHtml: string;
         bodyText?: string;
+        /** Adres, na który trafi odpowiedź odbiorcy, jeśli ma być inny niż nadawca. */
+        replyTo?: string;
     }): Promise<BroadcastResult> {
         const safeFromName = String(input.fromName || 'Wojtoteka').replace(/[\r\n"]/g, '').trim() || 'Wojtoteka';
         const results: BroadcastResult = { total: input.recipients.length, sent: 0, failed: [] };
@@ -148,7 +147,8 @@ class EmailNotifier {
         for (const to of input.recipients) {
             try {
                 await this.transporter.sendMail({
-                    from: `"${safeFromName}" <${this.from}>`,
+                    from: { name: safeFromName, address: this.from },
+                    replyTo: input.replyTo,
                     to,
                     subject: input.subject,
                     html: input.bodyHtml,

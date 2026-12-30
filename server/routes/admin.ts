@@ -6,7 +6,9 @@ import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { execute, select, selectOne } from '@/lib/db';
+import { textMailHtml } from '@/lib/mail-templates';
 import { mailer } from '@/lib/mailer';
+import { REPLY_ADDRESS } from '@/lib/reply';
 import { Admin } from '@/lib/models/admin';
 import { ApiKey } from '@/lib/models/api-key';
 import { ApiMessage } from '@/lib/models/api-message';
@@ -16,9 +18,11 @@ import { EMAIL_REGEX, randomPassword } from '@/lib/security';
 import { expiryFromHours, generateUniqueCode, validateShortUrl } from '@/lib/shortener';
 import { MAX_UPLOAD_BYTES, UPLOADS_DIR, ensureUploadsDir, isStoredName } from '@/lib/files';
 import { invalidateMaintenanceCache } from '@/server/maintenance';
-import { requireAdmin } from '@/server/auth';
+import { requireAdmin, updateSession } from '@/server/auth';
 import { badId, idParam, limits, str, validateOrigin, verifyCsrf } from '@/server/middleware';
+import { twoFactorRouter } from '@/server/routes/two-factor';
 import { getTrackedPaths } from '@/server/tracked-paths';
+import { disableTwoFactor } from '@/lib/auth/two-factor';
 import { announcementInput } from '@/lib/announcement-input';
 import { announcementDeleted, syncAnnouncements } from '@/lib/status-api';
 import { getServers, isConfigured as hetrixConfigured, sortMonitors } from '@/lib/hetrix';
@@ -42,7 +46,7 @@ function fail(res: Response, error: unknown, context: string, message: string): 
 // ---------- Kto jest zalogowany ----------
 
 adminRouter.get('/me', (req, res) => {
-    res.json({ username: req.auth?.username ?? '' });
+    res.json({ username: req.auth?.username ?? '', ip: req.realIP });
 });
 
 // ---------- Liczniki do menu bocznego ----------
@@ -78,6 +82,19 @@ adminRouter.get('/messages', async (_req, res) => {
         res.json({ messages: await Message.getAll(), stats: await Message.getStats() });
     } catch (error) {
         fail(res, error, 'fetching messages', 'Nie udało się pobrać wiadomości.');
+    }
+});
+
+// Jedna wiadomość do szkicu odpowiedzi (/admin/email?odpowiedz=...).
+adminRouter.get(['/messages/:id', '/api-messages/:id'], async (req, res) => {
+    const id = idParam(req);
+    if (!id) return badId(res);
+    try {
+        const item = await (req.path.startsWith('/api-messages') ? ApiMessage : Message).getById(id);
+        if (item) res.json({ item });
+        else res.status(404).json({ message: 'Nie ma takiej wiadomości.' });
+    } catch (error) {
+        fail(res, error, 'fetching message', 'Nie udało się pobrać wiadomości.');
     }
 });
 
@@ -325,6 +342,22 @@ adminRouter.post('/sub-accounts/:id/reset-password', async (req, res) => {
     }
 });
 
+// Ktoś stracił telefon i kody zapasowe: administrator wyłącza mu drugi etap.
+adminRouter.post('/sub-accounts/:id/two-factor-off', async (req, res) => {
+    const id = idParam(req);
+    if (!id) return badId(res);
+    try {
+        if (!(await disableTwoFactor('sub_accounts', id))) {
+            res.status(404).json({ message: 'To konto nie ma włączonej weryfikacji dwuetapowej.' });
+            return;
+        }
+        console.log(`[SECURITY] Two-factor disabled by admin - sub-account ${id} - IP: ${req.realIP}`);
+        res.json({ message: 'Weryfikacja dwuetapowa wyłączona. Konto loguje się samym hasłem.' });
+    } catch (error) {
+        fail(res, error, 'disabling sub-account two-factor', 'Nie udało się wyłączyć weryfikacji.');
+    }
+});
+
 adminRouter.post('/sub-accounts/:id/unlock', async (req, res) => {
     const id = idParam(req);
     if (!id) return badId(res);
@@ -486,14 +519,20 @@ adminRouter.post('/send-email', limits.sendEmail, async (req, res) => {
             return;
         }
 
+        // Odpowiedź z listy wiadomości: dalsze maile mają iść na adres kontaktowy, a wiadomość dostaje znacznik.
+        const reply = req.body.reply as { source?: unknown; id?: unknown } | undefined;
+        const replyId = Number(reply?.id);
+        const isReply = !!reply && Number.isInteger(replyId) && replyId > 0;
         const isHtml = !!req.body.isHtml;
         const results = await mailer.sendCustomBroadcast({
             fromName: fromName.substring(0, 100),
             recipients: clean,
             subject: subject.substring(0, 255),
-            bodyHtml: isHtml ? body : mailer.formatMultilineText(body),
-            bodyText: isHtml ? undefined : body
+            bodyHtml: isHtml ? body : textMailHtml(body),
+            bodyText: isHtml ? undefined : body,
+            replyTo: isReply ? REPLY_ADDRESS : undefined
         });
+        if (isReply && results.sent > 0) await (reply.source === 'api' ? ApiMessage : Message).markReplied(replyId);
 
         console.log(`[ADMIN EMAIL] ${req.auth?.username || 'admin'} wysłał "${subject}" do ${results.sent}/${results.total} odbiorców`);
         res.json({ message: `Wysłano do ${results.sent} z ${results.total} odbiorców.`, ...results });
@@ -791,9 +830,45 @@ adminRouter.delete('/bio-links/:id', async (req, res) => {
     }
 });
 
-// ---------- Hasło administratora ----------
+// ---------- Login, hasło i weryfikacja dwuetapowa administratora ----------
 
-adminRouter.post('/change-password', async (req, res) => {
+adminRouter.post('/change-login', limits.accountChange, async (req, res) => {
+    try {
+        const username = str(req.body.username).trim();
+        const password = str(req.body.password).slice(0, 100);
+        if (username.length < 3 || username.length > 50) {
+            res.status(400).json({ message: 'Login musi mieć od 3 do 50 znaków.' });
+            return;
+        }
+        const admin = req.auth?.accountId ? await Admin.findById(req.auth.accountId) : null;
+        if (!admin) {
+            res.status(404).json({ message: 'Nie znaleziono konta administratora.' });
+            return;
+        }
+        if (!password || !(await bcrypt.compare(password, admin.password_hash))) {
+            res.status(400).json({ message: 'Hasło jest nieprawidłowe.' });
+            return;
+        }
+        const taken = await Admin.findByUsername(username);
+        if (taken && taken.id !== admin.id) {
+            res.status(400).json({ message: 'Ten login jest zajęty.' });
+            return;
+        }
+        await Admin.changeUsername(admin.id, username);
+        await updateSession(req, res, { username, name: username });
+        console.log(`[SECURITY] Admin login changed - ${admin.username} -> ${username} - IP: ${req.realIP}`);
+        res.json({ message: `Login zmieniony. Od teraz logujesz się jako ${username}.` });
+    } catch (error) {
+        fail(res, error, 'changing admin login', 'Nie udało się zmienić loginu.');
+    }
+});
+
+adminRouter.use('/two-factor', twoFactorRouter('admins', async req => {
+    const admin = req.auth?.accountId ? await Admin.findById(req.auth.accountId) : null;
+    return admin && { id: admin.id, label: admin.username, passwordHash: admin.password_hash };
+}));
+
+adminRouter.post('/change-password', limits.accountChange, async (req, res) => {
     try {
         const currentPassword = str(req.body.currentPassword);
         const newPassword = str(req.body.newPassword);
@@ -818,7 +893,7 @@ adminRouter.post('/change-password', async (req, res) => {
             return;
         }
         if (!(await bcrypt.compare(currentPassword, admin.password_hash))) {
-            res.status(401).json({ message: 'Obecne hasło jest nieprawidłowe.' });
+            res.status(400).json({ message: 'Obecne hasło jest nieprawidłowe.' });
             return;
         }
 

@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { CredentialsSignin, type User } from 'next-auth';
 import { Admin } from '@/lib/models/admin';
-import { SubAccount } from '@/lib/models/sub-account';
+import { SubAccount, type SubAccountRow } from '@/lib/models/sub-account';
+import { CODE_REQUIRED } from '@/lib/auth/constants';
+import { consumeTwoFactorCode } from '@/lib/auth/two-factor';
 import { mailer } from '@/lib/mailer';
 import {
     CLIENT_IP_HEADER,
@@ -26,6 +28,16 @@ class RateLimitedError extends CredentialsSignin {
 class InvalidInputError extends CredentialsSignin {
     code = 'invalid';
 }
+class CodeRequiredError extends CredentialsSignin {
+    code = CODE_REQUIRED;
+}
+class CodeInvalidError extends CredentialsSignin {
+    code = 'code_invalid';
+}
+
+// Hasło nieistniejącego konta porównujemy z tym skrótem (nie pasuje do żadnego hasła).
+// Bez tego odpowiedź przychodziłaby szybciej i zdradzała, które loginy i adresy istnieją.
+const NO_ACCOUNT_HASH = `$2b$12$${'.'.repeat(53)}`;
 
 // Limity nieudanych prób z jednego IP w oknie 15 minut (jak dawne limitery Expressa).
 const ADMIN_IP_LIMIT = 5;
@@ -65,9 +77,15 @@ export async function authorizeAdmin(credentials: Partial<Record<string, unknown
     }
 
     const admin = await Admin.findByUsername(username);
-    // Porównanie hasła także dla nieistniejącego loginu byłoby lepsze, ale stała
-    // zwłoka 1 s i tak wyrównuje czas odpowiedzi w obu przypadkach.
-    const valid = admin ? await bcrypt.compare(password, admin.password_hash) : false;
+    const passwordOk = await bcrypt.compare(password, admin?.password_hash ?? NO_ACCOUNT_HASH);
+    const code = field(credentials, 'code').slice(0, 40);
+
+    if (admin?.totp_enabled_at && passwordOk && !code) {
+        console.log(`[SECURITY] Admin password accepted, waiting for code - IP: ${ip}`);
+        throw new CodeRequiredError();
+    }
+    const usedCode = admin?.totp_enabled_at && passwordOk ? await consumeTwoFactorCode('admins', admin.id, code) : null;
+    const valid = passwordOk && (!admin?.totp_enabled_at || !!usedCode);
 
     if (!admin || !valid) {
         await trackLoginAttempt('admin', username, ip, ua, false);
@@ -86,12 +104,12 @@ export async function authorizeAdmin(credentials: Partial<Record<string, unknown
             );
         }
         await loginDelay();
-        throw new CredentialsSignin();
+        throw admin && passwordOk ? new CodeInvalidError() : new CredentialsSignin();
     }
 
     await trackLoginAttempt('admin', username, ip, ua, true);
     await Admin.updateLastLogin(admin.id, ip);
-    console.log(`[SECURITY] Successful admin login - IP: ${ip}`);
+    console.log(`[SECURITY] Successful admin login${usedCode === 'backup' ? ' with a backup code' : ''} - IP: ${ip}`);
 
     return {
         id: `admin:${admin.id}`,
@@ -104,6 +122,30 @@ export async function authorizeAdmin(credentials: Partial<Record<string, unknown
         ua,
         sid: crypto.randomBytes(16).toString('hex')
     };
+}
+
+/** Złe hasło albo zły kod: licznik, blokada po piątej próbie, alert i stała zwłoka. */
+async function panelLoginFailed(account: SubAccountRow, ip: string, ua: string): Promise<void> {
+    await trackLoginAttempt('sub_account', account.email, ip, ua, false);
+    const attempts = await SubAccount.incrementFailedAttempts(account.id);
+
+    if (attempts >= 5) {
+        // Alert idzie do właściciela konta i do administratora.
+        void getIPInfo(ip).then(info => {
+            const alert = {
+                accountIdentifier: `${account.username} (${account.email})`,
+                accountType: 'Konto panelu',
+                ip,
+                location: info.location,
+                isp: info.isp
+            };
+            void mailer.sendFailedLoginAlert({ ...alert, targetEmail: account.email });
+            if (mailer.recipientEmail) {
+                void mailer.sendFailedLoginAlert({ ...alert, targetEmail: mailer.recipientEmail });
+            }
+        });
+    }
+    await loginDelay();
 }
 
 export async function authorizePanel(credentials: Partial<Record<string, unknown>>, request: Request): Promise<User> {
@@ -122,6 +164,7 @@ export async function authorizePanel(credentials: Partial<Record<string, unknown
 
     const account = await SubAccount.findByEmail(email);
     if (!account) {
+        await bcrypt.compare(password, NO_ACCOUNT_HASH);
         await trackLoginAttempt('sub_account', email, ip, ua, false);
         await loginDelay();
         throw new CredentialsSignin();
@@ -130,29 +173,17 @@ export async function authorizePanel(credentials: Partial<Record<string, unknown
     if (await SubAccount.isLocked(account.id)) throw new LockedError();
     if (!account.is_active) throw new InactiveError();
 
-    const valid = await bcrypt.compare(password, account.password_hash);
-    if (!valid) {
-        await trackLoginAttempt('sub_account', email, ip, ua, false);
-        const attempts = await SubAccount.incrementFailedAttempts(account.id);
-
-        if (attempts >= 5) {
-            // Alert idzie do właściciela konta i do administratora.
-            void getIPInfo(ip).then(info => {
-                const alert = {
-                    accountIdentifier: `${account.username} (${account.email})`,
-                    accountType: 'Konto panelu',
-                    ip,
-                    location: info.location,
-                    isp: info.isp
-                };
-                void mailer.sendFailedLoginAlert({ ...alert, targetEmail: account.email });
-                if (mailer.recipientEmail) {
-                    void mailer.sendFailedLoginAlert({ ...alert, targetEmail: mailer.recipientEmail });
-                }
-            });
-        }
-        await loginDelay();
+    if (!(await bcrypt.compare(password, account.password_hash))) {
+        await panelLoginFailed(account, ip, ua);
         throw new CredentialsSignin();
+    }
+    if (account.totp_enabled_at) {
+        const code = field(credentials, 'code').slice(0, 40);
+        if (!code) throw new CodeRequiredError();
+        if (!(await consumeTwoFactorCode('sub_accounts', account.id, code))) {
+            await panelLoginFailed(account, ip, ua);
+            throw new CodeInvalidError();
+        }
     }
 
     await trackLoginAttempt('sub_account', email, ip, ua, true);

@@ -12,6 +12,7 @@ export interface ApiMessageRow {
     message: string | null;
     ip_address: string | null;
     created_at: Date;
+    replied_at: Date | null;
 }
 
 export interface ApiBannedIpRow {
@@ -58,6 +59,14 @@ export const ApiMessage = {
              JOIN api_keys ak ON am.api_key_id = ak.id
              ORDER BY am.created_at DESC`
         );
+    },
+
+    getById(id: number) {
+        return selectOne<ApiMessageRow>('SELECT * FROM api_messages WHERE id = ?', [id]);
+    },
+
+    async markReplied(id: number): Promise<void> {
+        await execute('UPDATE api_messages SET replied_at = NOW() WHERE id = ?', [id]);
     },
 
     async delete(id: number | string): Promise<boolean> {

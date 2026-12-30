@@ -1,17 +1,69 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatDate, plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { TwoFactorSection } from '@/components/panel/TwoFactor';
 import { PanelHeader, RefreshButton, ui } from '@/components/panel/ui';
 import styles from './admin.module.css';
 
 const LOGIN = '/admin/logowanie';
 
 type Mode = 'off' | 'full' | 'paths';
+
+function LoginNameForm() {
+    const me = useResource<{ username: string; ip: string }>('/api/admin/me', LOGIN);
+    const router = useRouter();
+    const { toast } = useFeedback();
+    const [busy, setBusy] = useState(false);
+
+    async function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        setBusy(true);
+        const result = await api('/api/admin/change-login', { method: 'POST', loginPath: LOGIN, json: Object.fromEntries(new FormData(form)) });
+        setBusy(false);
+        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
+        if (!result.ok) return;
+        form.reset();
+        void me.reload();
+        // Nazwa w menu bocznym pochodzi z sesji, którą serwer właśnie odświeżył.
+        router.refresh();
+    }
+
+    return (
+        <form className={ui.block} onSubmit={submit}>
+            <h2 className={ui.blockTitle}>Login administratora</h2>
+            {me.data && (
+                <p className="muted">
+                    Teraz logujesz się jako <strong className={styles.current}>{me.data.username}</strong>. Strona widzi Cię pod adresem IP{' '}
+                    <span className={ui.mono}>{me.data.ip}</span>.
+                </p>
+            )}
+            <div className={ui.grid3}>
+                <div className="field">
+                    <label htmlFor="login-new">Nowy login</label>
+                    <input id="login-new" name="username" className="input" required minLength={3} maxLength={50} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+                    <p className="hint">Od 3 do 50 znaków.</p>
+                </div>
+                <div className="field">
+                    <label htmlFor="login-password">Obecne hasło</label>
+                    <input id="login-password" name="password" type="password" className="input" required maxLength={100} autoComplete="current-password" />
+                </div>
+            </div>
+            <div className={ui.formActions}>
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                    <Icon name="user" size={20} />
+                    {busy ? 'Zapisywanie...' : 'Zmień login'}
+                </button>
+            </div>
+        </form>
+    );
+}
 
 function PasswordForm() {
     const { toast } = useFeedback();
@@ -209,8 +261,10 @@ function PageStats() {
 export function SettingsView() {
     return (
         <>
-            <PanelHeader title="Ustawienia" description="Hasło, przerwa techniczna, eksport danych i statystyki odwiedzin." />
+            <PanelHeader title="Ustawienia" description="Logowanie, przerwa techniczna, eksport danych i statystyki odwiedzin." />
+            <LoginNameForm />
             <PasswordForm />
+            <TwoFactorSection base="/api/admin/two-factor" loginPath={LOGIN} lostAccess="Gdy zgubisz telefon i kody, wyłączysz to na serwerze poleceniem npm run 2fa:off." />
             <MaintenanceForm />
             <section className={ui.block} aria-labelledby="export-title">
                 <h2 id="export-title" className={ui.blockTitle}>

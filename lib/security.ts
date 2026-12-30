@@ -9,9 +9,15 @@ import { execute, selectOne } from '@/lib/db';
  */
 const globalForSecret = globalThis as typeof globalThis & { __wojtotekaSecret?: string };
 
-export function appSecret(): string {
+/** Sekret z .env albo null. Tylko nim wolno szyfrować coś, co ma przetrwać restart. */
+export function envSecret(): string | null {
     const fromEnv = process.env.AUTH_SECRET || process.env.SESSION_SECRET;
-    if (fromEnv && fromEnv !== 'change-this-secret-key') return fromEnv;
+    return fromEnv && fromEnv !== 'change-this-secret-key' ? fromEnv : null;
+}
+
+export function appSecret(): string {
+    const fromEnv = envSecret();
+    if (fromEnv) return fromEnv;
     if (!globalForSecret.__wojtotekaSecret) {
         console.warn('[SECURITY] Brak AUTH_SECRET w .env. Używam losowego sekretu, sesje nie przetrwają restartu.');
         globalForSecret.__wojtotekaSecret = crypto.randomBytes(32).toString('hex');

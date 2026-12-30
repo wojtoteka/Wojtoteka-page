@@ -10,13 +10,15 @@ import { ui } from './ui';
  * Okno z formularzem dla obu paneli. Krzyżyk, Escape i cofnięcie na telefonie pytają
  * o potwierdzenie, gdy ktoś zdążył coś wpisać albo zmienić. Po zapisaniu okno zamyka rodzic.
  */
-export function Modal({ title, wide, dirty = false, busy = false, onClose, children }: {
+export function Modal({ title, wide, dirty = false, busy = false, leave, onClose, children }: {
     title: string;
     wide?: boolean;
     /** Zmiany spoza zwykłych pól (np. wybrana ikona); wpisywanie w pola okno zauważa samo. */
     dirty?: boolean;
     /** Trwa coś, czego nie wolno przerwać (np. przesyłanie pliku): okna nie da się zamknąć. */
     busy?: boolean;
+    /** Inna treść pytania przy zamykaniu, gdy nie chodzi o niezapisany formularz. */
+    leave?: { title: string; body: string; confirmLabel: string; cancelLabel: string };
     onClose: () => void;
     children: React.ReactNode;
 }) {
@@ -38,15 +40,16 @@ export function Modal({ title, wide, dirty = false, busy = false, onClose, child
         if (busy || asking.current) return;
         if (touched.current || dirty) {
             asking.current = true;
-            const leave = await confirm({
+            const sure = await confirm({
                 title: 'Zamknąć bez zapisywania?',
                 body: 'To, co jest wpisane w tym oknie, przepadnie.',
                 confirmLabel: 'Zamknij bez zapisu',
                 cancelLabel: 'Wróć do edycji',
-                danger: true
+                danger: true,
+                ...leave
             });
             asking.current = false;
-            if (!leave) return;
+            if (!sure) return;
         }
         ref.current?.close();
     }

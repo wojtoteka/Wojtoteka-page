@@ -85,7 +85,7 @@ export function PanelBansView() {
                 (data.bannedIPs.length === 0 ? (
                     <Empty>Nie masz żadnych blokad.</Empty>
                 ) : (
-                    <div className="table-wrap">
+                    <div className={`table-wrap ${ui.stack}`}>
                         <table>
                             <thead>
                                 <tr>
@@ -101,8 +101,10 @@ export function PanelBansView() {
                                 {data.bannedIPs.map(entry => (
                                     <tr key={entry.id}>
                                         <td className={ui.mono}>{entry.ip_address}</td>
-                                        <td>{entry.reason || 'bez powodu'}</td>
-                                        <td>{formatDate(entry.banned_at)}</td>
+                                        <td data-label="Powód">{entry.reason || 'bez powodu'}</td>
+                                        <td className={ui.nowrap} data-label="Od">
+                                            {formatDate(entry.banned_at)}
+                                        </td>
                                         <td>
                                             <button type="button" className="btn btn-ghost btn-sm" onClick={() => unban(entry)}>
                                                 Odblokuj

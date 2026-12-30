@@ -6,7 +6,8 @@ import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
-import { PanelHeader, ui } from '@/components/panel/ui';
+import { TwoFactorSection } from '@/components/panel/TwoFactor';
+import { LoadError, PanelHeader, ui } from '@/components/panel/ui';
 
 const LOGIN = '/panel/logowanie';
 
@@ -36,23 +37,24 @@ export function AccountSettingsView() {
 
     return (
         <>
-            <PanelHeader title="Konto" description="Dane konta i zmiana hasła." />
+            <PanelHeader title="Konto" description="Dane konta, hasło i weryfikacja dwuetapowa." />
 
+            {me.error && <LoadError message={me.error} onRetry={me.reload} />}
             {me.data && (
                 <section className={ui.block} aria-label="Dane konta">
                     <dl className={ui.grid3}>
-                    <div>
-                        <dt className="muted small">Nazwa użytkownika</dt>
-                        <dd>{me.data.username}</dd>
-                    </div>
-                    <div>
-                        <dt className="muted small">Email do logowania</dt>
-                        <dd>{me.data.email}</dd>
-                    </div>
-                    <div>
-                        <dt className="muted small">Skrzynka</dt>
-                        <dd>{me.data.apiKeyName || 'nieprzypisana'}</dd>
-                    </div>
+                        <div>
+                            <dt className="muted small">Nazwa użytkownika</dt>
+                            <dd>{me.data.username}</dd>
+                        </div>
+                        <div>
+                            <dt className="muted small">Email do logowania</dt>
+                            <dd>{me.data.email}</dd>
+                        </div>
+                        <div>
+                            <dt className="muted small">Skrzynka</dt>
+                            <dd>{me.data.apiKeyName || 'nieprzypisana'}</dd>
+                        </div>
                     </dl>
                     <p className="hint">
                         Jak wstawić formularz na swoją stronę, opisuje <Link href="/api">dokumentacja API</Link>.
@@ -84,6 +86,12 @@ export function AccountSettingsView() {
                     </button>
                 </div>
             </form>
+
+            <TwoFactorSection
+                base="/api/panel/two-factor"
+                loginPath={LOGIN}
+                lostAccess="Gdy zgubisz telefon i kody, napisz do administratora: wyłączy Ci drugi etap."
+            />
         </>
     );
 }

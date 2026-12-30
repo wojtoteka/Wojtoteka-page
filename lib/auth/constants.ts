@@ -24,5 +24,9 @@ export const LOGIN_ERRORS: Record<string, string> = {
     locked: 'Konto jest tymczasowo zablokowane po zbyt wielu nieudanych próbach. Spróbuj za 15 minut.',
     inactive: 'To konto jest wyłączone. Napisz do administratora.',
     rate_limited: 'Zbyt wiele nieudanych prób z Twojego adresu. Spróbuj za 15 minut.',
-    invalid: 'Uzupełnij oba pola.'
+    invalid: 'Uzupełnij oba pola.',
+    code_invalid: 'Kod jest nieprawidłowy albo był już użyty. Wpisz ten, który aplikacja pokazuje teraz.'
 };
+
+/** Hasło się zgadza, ale konto ma weryfikację dwuetapową: formularz pyta o kod. */
+export const CODE_REQUIRED = 'code_required';

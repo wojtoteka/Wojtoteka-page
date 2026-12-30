@@ -31,6 +31,9 @@ export const limits = {
     apiKeyContact: limiter(60, 100, 'Zbyt wiele wiadomości dla tego klucza API. Spróbuj ponownie za godzinę.', {
         keyGenerator: req => String(req.headers['x-api-key'] || (req.body as Record<string, unknown>)?.apiKey || 'no-key')
     }),
+    // Zmiana hasła, loginu i weryfikacji dwuetapowej: liczą się tylko nieudane próby,
+    // żeby w cudzej otwartej sesji nie dało się zgadywać hasła ani kodów.
+    accountChange: limiter(15, 10, 'Zbyt wiele nieudanych prób. Spróbuj ponownie za 15 minut.', { skipSuccessfulRequests: true }),
     passwordReset: limiter(15, 8, 'Zbyt wiele prób resetowania hasła. Spróbuj ponownie za 15 minut.'),
     publicResource: limiter(15, 120, 'Zbyt wiele żądań. Spróbuj ponownie za 15 minut.'),
     shortenerCreate: limiter(60, 20, 'Za dużo prób skracania linków. Spróbuj ponownie za godzinę.'),

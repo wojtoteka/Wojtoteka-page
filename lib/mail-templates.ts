@@ -41,6 +41,24 @@ export function formatMultilineText(value: unknown): string {
     return escapeHtml(value).replace(/\n/g, '<br>');
 }
 
+/** Mail pisany w panelu zwykłym tekstem: wiersze z „>” na początku stają się cytatem z kreską, jak w poczcie. */
+export function textMailHtml(text: string): string {
+    const parts: { quote: boolean; lines: string[] }[] = [];
+    for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+        const quote = /^>( |$)/.test(line);
+        const last = parts.at(-1);
+        const content = quote ? line.slice(2) : line;
+        if (last && last.quote === quote) last.lines.push(content);
+        else parts.push({ quote, lines: [content] });
+    }
+    return parts
+        .map(({ quote, lines }) => {
+            const html = lines.map(escapeHtml).join('<br>');
+            return quote ? `<blockquote style="margin: 8px 0 0; padding: 2px 0 2px 14px; border-left: 3px solid #cccccc; color: #666666;">${html}</blockquote>` : html;
+        })
+        .join('');
+}
+
 const now = () => escapeHtml(new Date().toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' }));
 
 // ---------- Klocki ----------

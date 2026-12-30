@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
@@ -47,6 +47,7 @@ export function PanelShell({
 }) {
     const pathname = usePathname();
     const [counts, setCounts] = useState<Record<string, number>>({});
+    const navRef = useRef<HTMLUListElement>(null);
     const [leaving, setLeaving] = useState(false);
     const [logoutError, setLogoutError] = useState('');
 
@@ -61,6 +62,14 @@ export function PanelShell({
         window.addEventListener(PANEL_CHANGED, loadCounts);
         return () => window.removeEventListener(PANEL_CHANGED, loadCounts);
     }, [loadCounts]);
+
+    // Na telefonie menu przewija się w bok: otwarta zakładka ma być od razu widoczna.
+    // Liczniki dochodzą chwilę później i poszerzają menu, więc wtedy ustawiamy je jeszcze raz.
+    useEffect(() => {
+        const list = navRef.current;
+        const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+        if (list && current) list.scrollLeft = current.offsetLeft - list.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+    }, [pathname, counts]);
 
     async function logout() {
         setLeaving(true);
@@ -92,7 +101,7 @@ export function PanelShell({
                     </div>
 
                     <nav aria-label={role}>
-                        <ul role="list" className={styles.nav}>
+                        <ul ref={navRef} role="list" className={styles.nav}>
                             {nav.map(item => {
                                 const active = pathname === item.href || (!!item.matchPrefix && pathname.startsWith(item.href + '/'));
                                 const count = item.countKey ? counts[item.countKey] : undefined;

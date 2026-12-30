@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatDate, formatFullDate, plural } from '@/lib/client/format';
@@ -18,6 +19,7 @@ export interface ApiMessage {
     message: string | null;
     ip_address: string | null;
     created_at: string;
+    replied_at: string | null;
 }
 
 /**
@@ -38,7 +40,7 @@ export function ApiMessageList({
     return (
         <>
             <div className={ui.toolbar}>
-                <SearchBox value={list.query} onChange={list.setQuery} label="Szukaj po nadawcy, treści, skrzynce lub IP" />
+                <SearchBox value={list.query} onChange={list.setQuery} label="Szukaj w wiadomościach" />
                 <span className="muted small">
                     {list.total} {plural(list.total, 'wiadomość', 'wiadomości', 'wiadomości')}
                 </span>
@@ -62,6 +64,7 @@ export function ApiMessageList({
                                 {message.email && <a href={`mailto:${message.email}`}>{message.email}</a>}
                                 {message.phone && <a href={`tel:${message.phone.replace(/\s+/g, '')}`}>{message.phone}</a>}
                                 {message.ip_address && <span className={ui.mono}>IP {message.ip_address}</span>}
+                                {message.replied_at && <Tag tone="muted">Odpowiedziano {formatDate(message.replied_at)}</Tag>}
                             </p>
                             {message.message && <p className={ui.itemBody}>{message.message}</p>}
                             <div className={ui.actions}>
@@ -125,7 +128,20 @@ export function ApiMessagesView() {
                 }
             />
             {error && <LoadError message={error} onRetry={reload} />}
-            {data && <ApiMessageList messages={data.messages} onDelete={remove} />}
+            {data && (
+                <ApiMessageList
+                    messages={data.messages}
+                    onDelete={remove}
+                    extraActions={message =>
+                        message.email ? (
+                            <Link href={`/admin/email?odpowiedz-api=${message.id}`} className={`btn btn-sm ${message.replied_at ? 'btn-ghost' : 'btn-primary'}`}>
+                                <Icon name="reply" size={16} />
+                                {message.replied_at ? 'Odpowiedz ponownie' : 'Odpowiedz'}
+                            </Link>
+                        ) : null
+                    }
+                />
+            )}
         </>
     );
 }

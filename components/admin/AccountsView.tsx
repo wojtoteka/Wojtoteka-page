@@ -24,6 +24,7 @@ interface Account {
     created_at: string;
     last_login: string | null;
     last_login_ip: string | null;
+    totp_enabled_at: string | null;
 }
 
 const LOGIN = '/admin/logowanie';
@@ -102,12 +103,20 @@ export function AccountsView() {
         if (result.ok) void accounts.reload();
     }
 
-    async function action(account: Account, kind: 'reset' | 'unlock' | 'delete') {
+    async function action(account: Account, kind: 'reset' | 'unlock' | 'two-factor-off' | 'delete') {
         if (kind === 'reset') {
             const ok = await confirm({
                 title: `Nowe hasło dla ${account.username}?`,
                 body: `Wygenerujemy losowe hasło i wyślemy je na ${account.email}. Stare przestanie działać.`,
                 confirmLabel: 'Wyślij nowe hasło'
+            });
+            if (!ok) return;
+        }
+        if (kind === 'two-factor-off') {
+            const ok = await confirm({
+                title: `Wyłączyć drugi etap dla ${account.username}?`,
+                body: 'Zrób to, gdy ta osoba straciła telefon i kody zapasowe. Zaloguje się samym hasłem i będzie mogła włączyć weryfikację od nowa.',
+                confirmLabel: 'Wyłącz drugi etap'
             });
             if (!ok) return;
         }
@@ -123,7 +132,7 @@ export function AccountsView() {
         const url =
             kind === 'delete'
                 ? `/api/admin/sub-accounts/${account.id}`
-                : `/api/admin/sub-accounts/${account.id}/${kind === 'reset' ? 'reset-password' : 'unlock'}`;
+                : `/api/admin/sub-accounts/${account.id}/${kind === 'reset' ? 'reset-password' : kind}`;
         const result = await api(url, { method: kind === 'delete' ? 'DELETE' : 'POST', loginPath: LOGIN });
         toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
         if (result.ok) {
@@ -166,6 +175,7 @@ export function AccountsView() {
                                 <p className={ui.meta}>
                                     <a href={`mailto:${account.email}`}>{account.email}</a>
                                     {account.is_locked ? <Tag tone="warn">Zablokowane</Tag> : account.is_active ? <Tag>Aktywne</Tag> : <Tag tone="muted">Wyłączone</Tag>}
+                                    {account.totp_enabled_at && <Tag>Logowanie dwuetapowe</Tag>}
                                     <span>
                                         {account.last_login
                                             ? `Ostatnio ${formatDate(account.last_login)}${account.last_login_ip ? `, IP ${account.last_login_ip}` : ''}`
@@ -198,6 +208,12 @@ export function AccountsView() {
                                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => action(account, 'unlock')}>
                                             <Icon name="unlock" size={16} />
                                             Odblokuj
+                                        </button>
+                                    )}
+                                    {account.totp_enabled_at && (
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => action(account, 'two-factor-off')}>
+                                            <Icon name="phone" size={16} />
+                                            Wyłącz drugi etap
                                         </button>
                                     )}
                                     <button type="button" className="btn btn-danger btn-sm" onClick={() => action(account, 'delete')}>

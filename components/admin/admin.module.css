@@ -14,6 +14,20 @@
     background: #f87171;
 }
 
+.current {
+    color: var(--chalk);
+}
+
+.repliedNote {
+    margin-bottom: 20px;
+}
+
+.replySent {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+}
+
 .serverNote {
     margin-left: 6px;
     color: var(--ash);

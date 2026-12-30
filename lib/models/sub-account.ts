@@ -14,6 +14,7 @@ export interface SubAccountRow {
     created_at: Date;
     last_login: Date | null;
     last_login_ip: string | null;
+    totp_enabled_at: Date | null;
 }
 
 export type SubAccountListRow = Omit<SubAccountRow, 'password_hash' | 'locked_until'>;
@@ -49,7 +50,7 @@ export const SubAccount = {
     getAll() {
         return select<SubAccountListRow>(
             `SELECT sa.id, sa.email, sa.username, sa.api_key_id, sa.is_active, sa.is_locked, sa.created_at,
-                    sa.last_login, sa.last_login_ip, sa.failed_login_attempts, ak.name AS api_key_name
+                    sa.last_login, sa.last_login_ip, sa.failed_login_attempts, sa.totp_enabled_at, ak.name AS api_key_name
              FROM sub_accounts sa
              LEFT JOIN api_keys ak ON sa.api_key_id = ak.id
              ORDER BY sa.created_at DESC`

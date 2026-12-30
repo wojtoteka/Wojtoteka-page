@@ -15,7 +15,8 @@ Przed zapisem: hCaptcha, limit 5 wiadomości na godzinę z IP, token CSRF i spra
 **Panel administratora (`/admin`).** Wiadomości z eksportem CSV, klucze API, konta panelu,
 blokady IP (formularz albo cała strona, na czas lub na stałe), ogłoszenia na wybranych
 podstronach, krótkie linki, pliki, linki na stronie głównej, wysyłka maili, tryb konserwacji
-i statystyki odwiedzin.
+i statystyki odwiedzin. „Odpowiedz” przy wiadomości otwiera wysyłkę maila z gotowym odbiorcą,
+tematem `Re:` i cytatem, a odpowiedź na taki mail trafia już na kontakt@wojtoteka.ovh.
 
 **Domeny klientów (`/admin/domeny`).** Terminy odnowienia, ceny, usługi, kontakty i wpłaty. Jeden klient
 może mieć kilka domen. Datę wygaśnięcia podaje rejestr (RDAP, a gdy go brak, WHOIS na porcie 43, bez kluczy API),
@@ -32,8 +33,8 @@ i konserwacją, karta gracza (saldo, blokady, zamrożenie, limity, notatki, obse
 logi gier, podejrzani, rankingi, serwery, zgłoszenia, wypłaty, jackpot, log admina, narzędzia i akcje masowe. Zmiany salda idą pod tą samą blokadą `GET_LOCK` co w bocie, a każda akcja trafia
 do logu admina bota (`admin_audit`). Kod: [`lib/royal/`](lib/royal), [`server/routes/royal.ts`](server/routes/royal.ts).
 
-**Panel skrzynki (`/panel`).** Właściciel klucza API czyta swoje wiadomości, blokuje adresy
-i zmienia hasło. Reset hasła kodem z maila.
+**Panel skrzynki (`/panel`).** Właściciel klucza API czyta swoje wiadomości, blokuje adresy,
+zmienia hasło i włącza weryfikację dwuetapową. Reset hasła kodem z maila.
 
 **Publiczne API.** `POST /api/v1/contact` z nagłówkiem `X-API-Key`. Pola, limity i przykłady
 są na stronie `/api`, razem z testerem na żywo.
@@ -74,7 +75,7 @@ server/                Express: nagłówki, blokady, konserwacja, limity, trasy 
   index.ts             start serwera, spina Express z Next.js
   auth.ts              odczyt i przedłużanie sesji Auth.js, powiązanie z IP i przeglądarką
   middleware.ts        limity, CSRF, sprawdzanie pochodzenia żądania
-  routes/              public.ts, admin.ts, domains.ts, panel.ts, resources.ts
+  routes/              public.ts, admin.ts, domains.ts, panel.ts, two-factor.ts, resources.ts
 auth.ts                konfiguracja Auth.js (logowanie admina i konta panelu)
 app/                   strony Next.js
   (v2)/                strona główna, gry, kontakt, API, skracacz, status, polityki
@@ -92,9 +93,16 @@ Auth.js obsługuje dwa rodzaje kont przez dostawców `credentials`: `admin` (log
 oraz `panel` (email i hasło). Zachowane są zabezpieczenia z poprzedniej wersji:
 
 - blokada konta po 5 nieudanych próbach na 15 minut i alert mailem,
-- limit nieudanych prób z jednego IP,
+- limit nieudanych prób z jednego IP (adres ustala [`lib/client-ip.ts`](lib/client-ip.ts), z Cloudflare i bez),
 - sesja wygasa po 30 minutach bez aktywności,
 - sesja przestaje działać, gdy zmieni się IP albo przeglądarka.
+
+**Weryfikacja dwuetapowa** (kody z aplikacji, TOTP) jest domyślnie wyłączona. Każdy włącza ją sobie sam:
+administrator w „Ustawieniach”, konto panelu w zakładce „Konto”. Przy włączaniu dostaje się 8 jednorazowych
+kodów zapasowych. Sekret leży w bazie zaszyfrowany kluczem z `AUTH_SECRET`, więc po zmianie `AUTH_SECRET` kody
+z aplikacji przestają pasować (kody zapasowe działają dalej). Gdy zginie telefon i kody: klientowi drugi etap
+wyłącza administrator w „Kontach panelu”, a administratorowi polecenie `npm run 2fa:off` na serwerze.
+Kod: [`lib/auth/totp.ts`](lib/auth/totp.ts), [`lib/auth/two-factor.ts`](lib/auth/two-factor.ts).
 
 Stare sesje (`sessionId`) po aktualizacji przestają działać, więc trzeba zalogować się ponownie.
 
@@ -108,6 +116,7 @@ npm run build          # build Next.js
 npm start              # produkcyjnie (po npm run build)
 npm run preview        # podgląd bez bazy (po npm run build): same strony publiczne
 npm run typecheck      # kontrola typów
+npm run 2fa:off        # awaryjnie: wyłącza weryfikację dwuetapową administratora
 ```
 
 W podglądzie bez klucza HetrixTools strona `/status` pokazuje przykładowy serwer

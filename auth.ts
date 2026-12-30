@@ -21,18 +21,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth(request => ({
             options: { httpOnly: true, sameSite: 'lax', path: '/', secure: secureCookies(request?.headers.get('x-forwarded-proto')) }
         }
     },
+    logger: {
+        // Złe hasło i prośba o kod to nie awaria. Nieudane próby i tak zapisuje lib/auth/authorize.ts.
+        error(error) {
+            if ((error as { type?: string }).type !== 'CredentialsSignin') console.error('[AUTH]', error);
+        }
+    },
     pages: { signIn: '/admin/logowanie', error: '/admin/logowanie' },
     providers: [
         Credentials({
             id: 'admin',
             name: 'Administrator',
-            credentials: { username: { label: 'Login' }, password: { label: 'Hasło', type: 'password' } },
+            credentials: { username: { label: 'Login' }, password: { label: 'Hasło', type: 'password' }, code: { label: 'Kod' } },
             authorize: (credentials, request) => authorizeAdmin(credentials, request)
         }),
         Credentials({
             id: 'panel',
             name: 'Panel skrzynki',
-            credentials: { email: { label: 'Email', type: 'email' }, password: { label: 'Hasło', type: 'password' } },
+            credentials: { email: { label: 'Email', type: 'email' }, password: { label: 'Hasło', type: 'password' }, code: { label: 'Kod' } },
             authorize: (credentials, request) => authorizePanel(credentials, request)
         })
     ],

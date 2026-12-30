@@ -9,6 +9,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import helmet from 'helmet';
 import next from 'next';
 import { pool, initDatabase, testConnection } from '@/lib/db';
+import { clientIp } from '@/lib/client-ip';
 import { mailer } from '@/lib/mailer';
 import { Message } from '@/lib/models/message';
 import { CLIENT_IP_HEADER, sanitizeIp } from '@/lib/security';
@@ -48,16 +49,10 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 // ---------- Adres klienta ----------
-// Ustalony raz, oczyszczony i przekazany do Next.js własnym nagłówkiem.
-// Nagłówek jest zawsze nadpisywany, więc klient nie może go podrobić.
+// Ustalony raz (lib/client-ip.ts), oczyszczony i przekazany do Next.js własnym
+// nagłówkiem. Nagłówek jest zawsze nadpisywany, więc klient nie może go podrobić.
 app.use((req, _res, nextFn) => {
-    const forwarded = req.headers['x-forwarded-for'];
-    const candidate =
-        (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : undefined) ||
-        (req.headers['x-real-ip'] as string | undefined) ||
-        req.socket.remoteAddress ||
-        req.ip;
-    req.realIP = sanitizeIp(candidate);
+    req.realIP = sanitizeIp(clientIp(req.headers, req.socket.remoteAddress));
     req.headers[CLIENT_IP_HEADER] = req.realIP;
     // Protokół klienta (z uwzględnieniem trust proxy) dla Auth.js w Next.js:
     // od niego zależy flaga Secure ciasteczka sesji. Też zawsze nadpisywany.

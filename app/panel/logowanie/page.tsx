@@ -23,8 +23,9 @@ export default async function PanelLoginPage({ searchParams }: { searchParams: P
             intro="Wiadomości z formularza na Twojej stronie. Logujesz się adresem email, na który przyszło hasło."
             expired={params.wygasla === '1'}
         >
-            <LoginForm provider="panel" redirectTo="/panel" />
-            <ForgotPassword />
+            <LoginForm provider="panel" redirectTo="/panel">
+                <ForgotPassword />
+            </LoginForm>
         </LoginView>
     );
 }

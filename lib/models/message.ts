@@ -8,6 +8,7 @@ export interface MessageRow {
     message: string;
     ip_address: string | null;
     created_at: Date;
+    replied_at: Date | null;
 }
 
 export interface BannedIpRow {
@@ -43,6 +44,14 @@ export const Message = {
 
     getAll() {
         return select<MessageRow>('SELECT * FROM messages ORDER BY created_at DESC');
+    },
+
+    getById(id: number) {
+        return selectOne<MessageRow>('SELECT * FROM messages WHERE id = ?', [id]);
+    },
+
+    async markReplied(id: number): Promise<void> {
+        await execute('UPDATE messages SET replied_at = NOW() WHERE id = ?', [id]);
     },
 
     async delete(id: number | string): Promise<boolean> {

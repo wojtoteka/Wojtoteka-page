@@ -7,6 +7,7 @@ export interface AdminRow {
     created_at: Date;
     last_login: Date | null;
     last_login_ip: string | null;
+    totp_enabled_at: Date | null;
 }
 
 export const Admin = {
@@ -24,6 +25,11 @@ export const Admin = {
         } catch (error) {
             console.error('Error updating admin last login:', error);
         }
+    },
+
+    async changeUsername(id: number, username: string): Promise<boolean> {
+        const result = await execute('UPDATE admins SET username = ? WHERE id = ?', [username, id]);
+        return result.affectedRows > 0;
     },
 
     async changePassword(id: number, passwordHash: string): Promise<boolean> {

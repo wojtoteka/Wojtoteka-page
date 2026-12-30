@@ -1,13 +1,14 @@
 'use client';
 
 import { useRef } from 'react';
+import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatDate, formatFullDate, plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { includesAny, useFilteredList, useResource } from '@/components/panel/hooks';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, ui } from '@/components/panel/ui';
+import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
 import { BanDialog, type BanDialogHandle } from './BanDialog';
 
 interface Message {
@@ -18,6 +19,7 @@ interface Message {
     message: string;
     ip_address: string | null;
     created_at: string;
+    replied_at: string | null;
 }
 
 const LOGIN = '/admin/logowanie';
@@ -74,7 +76,7 @@ export function MessagesView() {
             {data && (
                 <>
                     <div className={ui.toolbar}>
-                        <SearchBox value={list.query} onChange={list.setQuery} label="Szukaj po nadawcy, emailu, treści lub IP" />
+                        <SearchBox value={list.query} onChange={list.setQuery} label="Szukaj w wiadomościach" />
                         <span className="muted small">
                             {list.total} {plural(list.total, 'wiadomość', 'wiadomości', 'wiadomości')}
                         </span>
@@ -96,9 +98,14 @@ export function MessagesView() {
                                         <span>{message.name}</span>
                                         <a href={`mailto:${message.email}`}>{message.email}</a>
                                         {message.ip_address && <span className={ui.mono}>IP {message.ip_address}</span>}
+                                        {message.replied_at && <Tag tone="muted">Odpowiedziano {formatDate(message.replied_at)}</Tag>}
                                     </p>
                                     <p className={ui.itemBody}>{message.message}</p>
                                     <div className={ui.actions}>
+                                        <Link href={`/admin/email?odpowiedz=${message.id}`} className={`btn btn-sm ${message.replied_at ? 'btn-ghost' : 'btn-primary'}`}>
+                                            <Icon name="reply" size={16} />
+                                            {message.replied_at ? 'Odpowiedz ponownie' : 'Odpowiedz'}
+                                        </Link>
                                         {message.ip_address && (
                                             <button type="button" className="btn btn-ghost btn-sm" onClick={() => banRef.current?.open(message.ip_address!)}>
                                                 <Icon name="ban" size={16} />

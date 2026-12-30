@@ -7,6 +7,7 @@ import { ApiMessage } from '@/lib/models/api-message';
 import { SubAccount, type SubAccountRow } from '@/lib/models/sub-account';
 import { EMAIL_REGEX, loginDelay } from '@/lib/security';
 import { requireSubAccount } from '@/server/auth';
+import { twoFactorRouter } from '@/server/routes/two-factor';
 import { badId, idParam, limits, str, validateOrigin, verifyCsrf } from '@/server/middleware';
 
 export const panelRouter = Router();
@@ -176,7 +177,7 @@ authed.post('/unban-ip', async (req: PanelRequest, res) => {
     }
 });
 
-authed.post('/change-password', async (req: PanelRequest, res) => {
+authed.post('/change-password', limits.accountChange, async (req: PanelRequest, res) => {
     try {
         const currentPassword = str(req.body.currentPassword);
         const newPassword = str(req.body.newPassword);
@@ -190,7 +191,7 @@ authed.post('/change-password', async (req: PanelRequest, res) => {
         }
         const account = req.account!;
         if (!(await bcrypt.compare(currentPassword, account.password_hash))) {
-            res.status(401).json({ message: 'Obecne hasło jest nieprawidłowe.' });
+            res.status(400).json({ message: 'Obecne hasło jest nieprawidłowe.' });
             return;
         }
         await SubAccount.changePassword(account.id, await bcrypt.hash(newPassword, 12));
@@ -200,5 +201,10 @@ authed.post('/change-password', async (req: PanelRequest, res) => {
         res.status(500).json({ message: 'Nie udało się zmienić hasła.' });
     }
 });
+
+authed.use('/two-factor', twoFactorRouter('sub_accounts', async (req: PanelRequest) => {
+    const account = req.account!;
+    return { id: account.id, label: account.email, passwordHash: account.password_hash };
+}));
 
 panelRouter.use(authed);

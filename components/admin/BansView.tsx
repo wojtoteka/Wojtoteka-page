@@ -144,7 +144,7 @@ export function BansView() {
                     {list.visible.length === 0 ? (
                         <Empty>{list.query ? `Nic nie pasuje do „${list.query}”.` : 'Nikt nie jest zablokowany.'}</Empty>
                     ) : (
-                        <div className="table-wrap">
+                        <div className={`table-wrap ${ui.stack}`}>
                             <table>
                                 <thead>
                                     <tr>
@@ -165,9 +165,11 @@ export function BansView() {
                                             <tr key={entry.id} className={expired ? ui.itemDimmed : undefined}>
                                                 <td className={ui.mono}>{entry.ip_address}</td>
                                                 <td>{entry.scope === 'site' ? <Tag tone="warn">Cała strona</Tag> : <Tag>Formularz</Tag>}</td>
-                                                <td>{entry.expires_at ? (expired ? 'wygasła' : formatExpiry(entry.expires_at)) : 'na stałe'}</td>
-                                                <td>{entry.reason || 'bez powodu'}</td>
-                                                <td>{formatDate(entry.banned_at)}</td>
+                                                <td data-label="Do kiedy">{entry.expires_at ? (expired ? 'wygasła' : formatExpiry(entry.expires_at)) : 'na stałe'}</td>
+                                                <td data-label="Powód">{entry.reason || 'bez powodu'}</td>
+                                                <td className={ui.nowrap} data-label="Od">
+                                                    {formatDate(entry.banned_at)}
+                                                </td>
                                                 <td>
                                                     <div className={ui.actions}>
                                                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => unban(entry)}>

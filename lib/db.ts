@@ -307,6 +307,25 @@ export async function initDatabase(): Promise<void> {
         await execute('ALTER TABLE bio_links ADD COLUMN click_count INT DEFAULT 0 AFTER opens_new_tab');
     }
 
+    // Weryfikacja dwuetapowa (lib/auth/two-factor.ts). totp_enabled_at NULL = wyłączona.
+    for (const table of ['admins', 'sub_accounts']) {
+        if (!(await columnExists(table, 'totp_secret'))) {
+            await execute(
+                `ALTER TABLE ${table}
+                 ADD COLUMN totp_secret VARCHAR(255) NULL,
+                 ADD COLUMN totp_enabled_at DATETIME NULL,
+                 ADD COLUMN totp_last_step BIGINT NULL,
+                 ADD COLUMN backup_codes TEXT NULL`
+            );
+        }
+    }
+    // Kiedy odpowiedziano na wiadomość z panelu („Odpowiedz”); NULL = jeszcze nie.
+    for (const table of ['messages', 'api_messages']) {
+        if (!(await columnExists(table, 'replied_at'))) {
+            await execute(`ALTER TABLE ${table} ADD COLUMN replied_at DATETIME NULL`);
+        }
+    }
+
     await execute(`
         CREATE TABLE IF NOT EXISTS site_settings (
             \`key\` VARCHAR(100) NOT NULL PRIMARY KEY,

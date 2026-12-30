@@ -75,5 +75,12 @@ export function requireRole(role: Role) {
     };
 }
 
+/** Zmienia dane w trwającej sesji (np. nowy login), bez wylogowania. */
+export async function updateSession(req: Request, res: Response, patch: Partial<JWT>): Promise<void> {
+    req.auth = { ...req.auth!, ...patch };
+    const value = await encode({ token: req.auth, secret: appSecret(), salt: SESSION_COOKIE, maxAge: SESSION_MAX_AGE });
+    res.cookie(SESSION_COOKIE, value, { ...cookieOptions(req), maxAge: SESSION_MAX_AGE * 1000 });
+}
+
 export const requireAdmin = requireRole('admin');
 export const requireSubAccount = requireRole('panel');
