@@ -54,6 +54,11 @@ class EmailNotifier {
         return process.env.SMTP_FROM || process.env.SMTP_USER || '';
     }
 
+    /** Nadawca maili ze strony. Własną nazwę ma tylko wysyłka z panelu („Wyślij email”). */
+    private get sender(): string {
+        return `"Wojtoteka" <${this.from}>`;
+    }
+
     escapeHtml(value: unknown): string {
         return escapeHtml(value);
     }
@@ -69,7 +74,7 @@ class EmailNotifier {
         }
         try {
             const mail = contactMail(data);
-            await this.transporter.sendMail({ from: `"Kontakt Wojtoteka" <${this.from}>`, to: this.recipientEmail, ...mail });
+            await this.transporter.sendMail({ from: this.sender, to: this.recipientEmail, ...mail });
             console.log('[SMTP] Wysłano powiadomienie do:', this.recipientEmail);
             return true;
         } catch (error) {
@@ -83,7 +88,7 @@ class EmailNotifier {
         try {
             const inboxNameRaw = String(apiKeyName || 'Główna skrzynka').replace(/[\r\n"]/g, '').trim() || 'Główna skrzynka';
             const mail = apiMessageMail(data, inboxNameRaw);
-            await this.transporter.sendMail({ from: `"${inboxNameRaw}" <${this.from}>`, to: notificationEmail, ...mail });
+            await this.transporter.sendMail({ from: this.sender, to: notificationEmail, ...mail });
             console.log('[SMTP] Wysłano powiadomienie o wiadomości API do:', notificationEmail);
             return true;
         } catch (error) {
@@ -97,7 +102,7 @@ class EmailNotifier {
         if (!targetEmail) return false;
         try {
             const mail = failedLoginMail(data);
-            await this.transporter.sendMail({ from: `"Wojtoteka: bezpieczeństwo" <${this.from}>`, to: targetEmail, ...mail });
+            await this.transporter.sendMail({ from: this.sender, to: targetEmail, ...mail });
             console.log('[SMTP] Wysłano alert bezpieczeństwa do:', targetEmail);
             return true;
         } catch (error) {
@@ -109,7 +114,7 @@ class EmailNotifier {
     async sendPasswordResetCode(email: string, code: string, username: string): Promise<boolean> {
         try {
             const mail = resetCodeMail(code, username);
-            await this.transporter.sendMail({ from: `"Kontakt Wojtoteka" <${this.from}>`, to: email, ...mail });
+            await this.transporter.sendMail({ from: this.sender, to: email, ...mail });
             console.log('[SMTP] Wysłano kod resetowania hasła do:', email);
             return true;
         } catch (error) {
@@ -121,7 +126,7 @@ class EmailNotifier {
     async sendNewAccountCredentials(email: string, username: string, password: string, apiKeyName: string): Promise<boolean> {
         try {
             const mail = newAccountMail(email, username, password, apiKeyName);
-            await this.transporter.sendMail({ from: `"Kontakt Wojtoteka" <${this.from}>`, to: email, ...mail });
+            await this.transporter.sendMail({ from: this.sender, to: email, ...mail });
             console.log('[SMTP] Wysłano dane logowania do:', email);
             return true;
         } catch (error) {
@@ -161,14 +166,14 @@ class EmailNotifier {
 
     /** Przypomnienia i zmiany dat domen. Rzuca błąd, bo panel pokazuje, dlaczego mail nie wyszedł. */
     async sendDomainMail(to: string, mail: MailTemplate): Promise<void> {
-        await this.transporter.sendMail({ from: `"Wojtoteka" <${this.from}>`, to, ...mail });
+        await this.transporter.sendMail({ from: this.sender, to, ...mail });
         console.log('[SMTP] Wysłano mail o domenach do:', to);
     }
 
     async sendPasswordResetByAdmin(email: string, username: string, newPassword: string): Promise<boolean> {
         try {
             const mail = adminResetMail(username, newPassword);
-            await this.transporter.sendMail({ from: `"Kontakt Wojtoteka" <${this.from}>`, to: email, ...mail });
+            await this.transporter.sendMail({ from: this.sender, to: email, ...mail });
             console.log('[SMTP] Wysłano zresetowane hasło do:', email);
             return true;
         } catch (error) {
