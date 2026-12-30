@@ -15,6 +15,7 @@ export const CHANNELS = {
     '': 'Bez wskazania',
     phone: 'Telefon',
     email: 'Email',
+    sms: 'SMS',
     whatsapp: 'WhatsApp',
     messenger: 'Messenger'
 } as const;
@@ -298,9 +299,10 @@ export function parseNotes(text: string): ImportRow[] {
                 client.phone ||= take(/\+?\d(?:[\s-]?\d){8,12}(?!\d)/);
                 if (/what?s\s?app/i.test(left)) client.channel = 'whatsapp';
                 else if (/messenger/i.test(left)) client.channel = 'messenger';
+                else if (/\bsms\b/i.test(left)) client.channel = 'sms';
                 // „kontakt whatsapp” mówi już pole kontaktu, więc nie powtarzamy tego w notatce.
                 left = left
-                    .replace(/^\W*(?:(?:kontakt|telefon|tel|email|mail|przez|na|what?s\s?app|messenger)(?![a-ząćęłńóśźż])\W*)+$/i, '')
+                    .replace(/^\W*(?:(?:kontakt|telefon|tel|email|mail|przez|na|what?s\s?app|messenger|sms)(?![a-ząćęłńóśźż])\W*)+$/i, '')
                     .replace(/^[\s,.:/]+|[\s,:/]+$/g, '')
                     .replace(/\s+/g, ' ');
                 if (left) notes.push(left);
@@ -353,11 +355,11 @@ export function formatPrice(value: number): string {
 
 // ---------- Wiadomość do klienta ----------
 
-/** Linki z gotową treścią przypomnienia. Otwierają pocztę albo WhatsAppa, więc przed wysłaniem można ją zmienić. */
+/** Linki z gotową treścią przypomnienia. Otwierają pocztę, SMS albo WhatsAppa, więc przed wysłaniem można ją zmienić. */
 export function contactLinks(
     domain: { name: string; price: number | null; expires_on: string | null; email: string; phone: string },
     today: string
-): { mail: string | null; phone: string | null; whatsapp: string | null } {
+): { mail: string | null; phone: string | null; sms: string | null; whatsapp: string | null } {
     const cost = domain.price === null ? '' : ` Koszt na kolejny rok to ${formatPrice(domain.price)}.`;
     const term = domain.expires_on ? ` Termin ${daysBetween(today, domain.expires_on) < 0 ? 'minął' : 'mija'} ${formatDay(domain.expires_on)}.` : '';
     const text = encodeURIComponent(`Dzień dobry, ${term ? 'przypominam o odnowieniu' : 'piszę w sprawie'} domeny ${domain.name}.${term}${cost}`);
@@ -365,6 +367,7 @@ export function contactLinks(
     return {
         mail: domain.email ? `mailto:${domain.email}?subject=${encodeURIComponent(`Odnowienie domeny ${domain.name}`)}&body=${text}` : null,
         phone: digits ? `tel:${domain.phone.replace(/[^+\d]/g, '')}` : null,
+        sms: digits ? `sms:${domain.phone.replace(/[^+\d]/g, '')}?body=${text}` : null,
         // Dziewięć cyfr to polski numer bez kierunkowego.
         whatsapp: digits ? `https://wa.me/${digits.length === 9 ? `48${digits}` : digits}?text=${text}` : null
     };

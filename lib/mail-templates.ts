@@ -387,6 +387,7 @@ function domainCard(item: DomainMailItem): string {
     const buttons = [
         links.mail && contactButton(escapeHtml(links.mail), escapeHtml(item.email), item.channel === 'email'),
         links.phone && contactButton(escapeHtml(links.phone), escapeHtml(item.phone), item.channel === 'phone'),
+        links.sms && item.channel === 'sms' && contactButton(escapeHtml(links.sms), 'Napisz SMS', true),
         links.whatsapp && item.channel === 'whatsapp' && contactButton(escapeHtml(links.whatsapp), 'Napisz na WhatsAppie', true)
     ].filter(Boolean);
 

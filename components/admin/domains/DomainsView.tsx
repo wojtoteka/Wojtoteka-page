@@ -60,6 +60,14 @@ function Contacts({ domain, today }: { domain: Domain; today: string }) {
                     </a>
                 </li>
             )}
+            {channel === 'sms' && links.sms && (
+                <li>
+                    <a href={links.sms} className={styles.best} title="Najlepszy kontakt">
+                        <Icon name="chat" size={16} />
+                        Napisz SMS
+                    </a>
+                </li>
+            )}
             {channel === 'whatsapp' && links.whatsapp ? (
                 <li>
                     <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" className={styles.best} title="Najlepszy kontakt">
@@ -68,7 +76,7 @@ function Contacts({ domain, today }: { domain: Domain; today: string }) {
                     </a>
                 </li>
             ) : (
-                (channel === 'whatsapp' || channel === 'messenger') && (
+                (channel === 'whatsapp' || channel === 'messenger' || (channel === 'sms' && !links.sms)) && (
                     <li>
                         <span className={styles.best}>
                             <Icon name={channel === 'whatsapp' ? 'whatsapp' : 'chat'} size={16} />

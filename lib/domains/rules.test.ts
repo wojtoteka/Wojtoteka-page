@@ -178,5 +178,8 @@ test('wiadomość do klienta: gotowa treść i polski numer w WhatsAppie', () =>
     const text = decodeURIComponent(links.whatsapp!.split('text=')[1]).replace(/\u00a0/g, ' ');
     assert.equal(text, 'Dzień dobry, przypominam o odnowieniu domeny klient.pl. Termin mija 12 marca 2027. Koszt na kolejny rok to 120 zł.');
     assert.ok(decodeURIComponent(contactLinks(domain, '2027-03-13').mail!).includes('Termin minął 12 marca 2027.'));
-    assert.deepEqual(contactLinks({ ...domain, email: '', phone: '' }, '2027-03-01'), { mail: null, phone: null, whatsapp: null });
+    assert.deepEqual(contactLinks({ ...domain, email: '', phone: '' }, '2027-03-01'), { mail: null, phone: null, sms: null, whatsapp: null });
+    assert.ok(links.sms?.startsWith('sms:600100200?body=Dzie%C5%84'));
+    const [sms] = parseNotes('klient.pl - 600 100 200 - kontakt SMS');
+    assert.deepEqual([sms.client.channel, sms.client.phone, sms.fields.note], ['sms', '600 100 200', '']);
 });
