@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 const NAV: PanelNavItem[] = [
     { href: '/admin', label: 'Wiadomości', icon: 'inbox', countKey: 'messages' },
     { href: '/admin/wiadomosci-api', label: 'Wiadomości z API', icon: 'mail', countKey: 'apiMessages' },
+    { href: '/admin/domeny', label: 'Domeny klientów', icon: 'globe', countKey: 'domains', alertKey: 'domainsAlert', alertLabel: 'do odnowienia' },
     { href: '/admin/klucze-api', label: 'Klucze API', icon: 'key', countKey: 'apiKeys' },
     { href: '/admin/konta', label: 'Konta panelu', icon: 'user', countKey: 'subAccounts' },
     { href: '/admin/blokady', label: 'Blokady IP', icon: 'ban', countKey: 'bannedIps' },

@@ -15,6 +15,10 @@ export interface PanelNavItem {
     icon: IconName;
     /** Klucz licznika w odpowiedzi summaryUrl. */
     countKey?: string;
+    /** Klucz licznika spraw pilnych: gdy jest większy od zera, zastępuje zwykły licznik kolorowym. */
+    alertKey?: string;
+    /** Co znaczy pilny licznik (dla czytników ekranu i po najechaniu). */
+    alertLabel?: string;
     /** Podświetlaj też na podstronach (np. /admin/royal/gracze). */
     matchPrefix?: boolean;
 }
@@ -92,12 +96,20 @@ export function PanelShell({
                             {nav.map(item => {
                                 const active = pathname === item.href || (!!item.matchPrefix && pathname.startsWith(item.href + '/'));
                                 const count = item.countKey ? counts[item.countKey] : undefined;
+                                const alert = item.alertKey ? counts[item.alertKey] : undefined;
                                 return (
                                     <li key={item.href}>
                                         <Link href={item.href} className={styles.navLink} aria-current={active ? 'page' : undefined}>
                                             <Icon name={item.icon} size={18} />
                                             <span className={styles.navLabel}>{item.label}</span>
-                                            {count !== undefined && <span className={styles.count}>{count}</span>}
+                                            {alert ? (
+                                                <span className={styles.alert} title={item.alertLabel}>
+                                                    {alert}
+                                                    <span className="sr-only"> {item.alertLabel}</span>
+                                                </span>
+                                            ) : (
+                                                count !== undefined && <span className={styles.count}>{count}</span>
+                                            )}
                                         </Link>
                                     </li>
                                 );

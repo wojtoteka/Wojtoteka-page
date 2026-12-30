@@ -10,7 +10,8 @@ import {
     resetCodeMail,
     type ApiMessageNotification,
     type ContactNotification,
-    type FailedLoginAlert
+    type FailedLoginAlert,
+    type MailTemplate
 } from './mail-templates';
 
 export type { ApiMessageNotification, ContactNotification, FailedLoginAlert };
@@ -156,6 +157,12 @@ class EmailNotifier {
             await new Promise(resolve => setTimeout(resolve, 300));
         }
         return results;
+    }
+
+    /** Przypomnienia i zmiany dat domen. Rzuca błąd, bo panel pokazuje, dlaczego mail nie wyszedł. */
+    async sendDomainMail(to: string, mail: MailTemplate): Promise<void> {
+        await this.transporter.sendMail({ from: `"Wojtoteka: domeny" <${this.from}>`, to, ...mail });
+        console.log('[SMTP] Wysłano mail o domenach do:', to);
     }
 
     async sendPasswordResetByAdmin(email: string, username: string, newPassword: string): Promise<boolean> {

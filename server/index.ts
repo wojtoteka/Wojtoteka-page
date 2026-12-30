@@ -20,11 +20,13 @@ import { getTrackedPaths } from '@/server/tracked-paths';
 import { limits } from '@/server/middleware';
 import { publicRouter } from '@/server/routes/public';
 import { adminRouter } from '@/server/routes/admin';
+import { domainsRouter } from '@/server/routes/domains';
 import { royalRouter } from '@/server/routes/royal';
 import { panelRouter } from '@/server/routes/panel';
 import { createResourceRouter } from '@/server/routes/resources';
 import { statusApiRouter } from '@/server/routes/status-api';
 import { deleteOldEvents, statusTick } from '@/lib/status-api';
+import { domainsTick } from '@/lib/domains/store';
 import { installQuietLogs } from '@/server/quiet-logs';
 
 installQuietLogs();
@@ -318,8 +320,9 @@ app.use((err: unknown, req: Request, res: Response, nextFn: NextFunction) => {
     nextFn(err);
 });
 
-// Przed /api/admin: panel bota ma własny, luźniejszy limit żądań.
+// Przed /api/admin: panel bota i domeny mają własne, luźniejsze limity żądań.
 app.use('/api/admin/royal', royalRouter);
+app.use('/api/admin/domains', domainsRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/panel', panelRouter);
 app.use('/api/v1/status', statusApiRouter);
@@ -407,6 +410,10 @@ async function start(): Promise<void> {
         // API Status: ogłoszenia z harmonogramem i zmiany stanu serwerów (zdarzenia dla botów).
         void statusTick();
         setInterval(() => void statusTick(), 30 * 1000);
+
+        // Domeny klientów: sprawdzanie w rejestrze (każda raz na dobę) i maile z przypomnieniami.
+        void domainsTick();
+        setInterval(() => void domainsTick(), 5 * 60 * 1000);
 
         await nextApp.prepare();
 

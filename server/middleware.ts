@@ -44,6 +44,8 @@ export const limits = {
     statusApi: limiter(1, 60, 'Zbyt wiele żądań do API Status. Limit to 60 na minutę z jednego adresu IP.', {
         message: { error: 'rate_limited', message: 'Zbyt wiele żądań do API Status. Limit to 60 na minutę z jednego adresu IP.' }
     }),
+    // Domeny klientów (za logowaniem admina): po dodaniu kilku domen naraz każda sprawdza się osobno.
+    domainsAdmin: limiter(15, 600, 'Zbyt wiele żądań do panelu domen. Spróbuj ponownie za kilka minut.'),
     // Panel bota RoyalCasino (za logowaniem admina): przeglądanie bazy to dużo małych zapytań.
     royalAdmin: limiter(15, 1500, 'Zbyt wiele żądań do panelu RoyalCasino. Spróbuj ponownie za kilka minut.')
 };
