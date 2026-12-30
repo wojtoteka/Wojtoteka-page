@@ -144,7 +144,7 @@ function MaintenanceForm() {
     return (
         <form className={ui.block} onSubmit={save}>
             <h2 className={ui.blockTitle}>Tryb konserwacji</h2>
-            <p className="muted">Odwiedzający zobaczą stronę „Trwają prace na stronie”. Panele i API działają dalej. Dopisanie ?dev do adresu omija tę stronę.</p>
+            <p className="muted">Odwiedzający zobaczą stronę „Trwają prace na stronie”. Panele i API działają dalej.</p>
             <fieldset className={ui.fieldset}>
                 <legend>Tryb</legend>
                 <div className={ui.options}>

@@ -12,7 +12,8 @@ import { pool, initDatabase, testConnection } from '@/lib/db';
 import { clientIp } from '@/lib/client-ip';
 import { mailer } from '@/lib/mailer';
 import { Message } from '@/lib/models/message';
-import { isUnderMaintenance } from '@/lib/maintenance';
+import { isDocsPage, isInside, isMaintenanceExempt, isUnderMaintenance } from '@/lib/maintenance';
+import { normalizeUrl } from '@/lib/request-url';
 import { ADMIN_PREVIEW_HEADER, CLIENT_IP_HEADER, sanitizeIp } from '@/lib/security';
 import { isAdminVisit } from '@/server/auth';
 import { deleteExpiredShortUrls } from '@/lib/shortener';
@@ -180,16 +181,11 @@ function renderUnavailable(req: Request, res: Response): Promise<void> {
     return renderPage(req, res, '/niedostepne', 503);
 }
 
-// Strony z dokumentacją (Next.js): /api (formularz) i /api/status (API Status).
-// Leżą pod /api, ale to zwykłe podstrony: obowiązują je blokady IP i konserwacja.
-const DOCS_PAGES = new Set(['/api', '/api/status']);
-const isDocsPage = (p: string) => DOCS_PAGES.has(p.replace(/\/$/, ''));
-
 // ---------- Blokada IP na całą stronę ----------
 app.use(async (req, res, nextFn) => {
     const p = req.path;
     if (preview) return nextFn();
-    if ((p.startsWith('/api/') && !isDocsPage(p)) || p.startsWith('/admin') || p.startsWith('/panel') || p.startsWith('/img/')) return nextFn();
+    if (!isDocsPage(p) && ['/api', '/admin', '/panel', '/img'].some(folder => isInside(p, folder))) return nextFn();
     try {
         if (req.realIP !== 'unknown' && (await Message.isIPBannedSiteWide(req.realIP))) {
             res.status(403).type('html').send(blockedPage());
@@ -202,29 +198,22 @@ app.use(async (req, res, nextFn) => {
 });
 
 // ---------- Tryb konserwacji ----------
+/** Ścieżka z odkodowanymi polskimi znakami, taka jak wpisana w Ustawieniach. */
+function decodedPath(req: Request): string {
+    try {
+        return decodeURIComponent(req.path);
+    } catch {
+        return req.path;
+    }
+}
+
 app.use(async (req, res, nextFn) => {
     delete req.headers[ADMIN_PREVIEW_HEADER]; // ustawiamy go tylko my, niżej
-    if (req.method !== 'GET' || preview) return nextFn();
-    // ?dev omija stronę budowy, żeby dało się podejrzeć stronę w trakcie prac.
-    // To nie jest zabezpieczenie, tylko wygodny przełącznik dla autora.
-    if ('dev' in req.query) return nextFn();
-    const p = req.path;
-    if (
-        (p.startsWith('/api/') && !isDocsPage(p)) ||
-        p.startsWith('/_next/') ||
-        p.startsWith('/img/') ||
-        p.startsWith('/uploads/') ||
-        p.startsWith('/cdn-cgi/') ||
-        p.startsWith('/admin') ||
-        p.startsWith('/panel') ||
-        p === '/budowa' ||
-        p.includes('.')
-    ) {
-        return nextFn();
-    }
+    // Dotyczy każdej metody, nie tylko GET: na POST do zwykłej strony Next.js też odsyła jej treść.
+    if (preview || isMaintenanceExempt(req.path)) return nextFn();
     try {
         const config = await getMaintenanceConfig();
-        const closed = isUnderMaintenance(config, p);
+        const closed = isUnderMaintenance(config, decodedPath(req));
         // Podgląd: zalogowany administrator widzi zamknięte strony normalnie. Nagłówek dostają też
         // strony otwarte, bo przejście z nich na zamkniętą nie przeładowuje układu ze znacznikiem.
         if (config.mode !== 'off' && config.adminPreview && (await isAdminVisit(req, res))) {
@@ -363,15 +352,22 @@ app.use((err: unknown, req: Request, res: Response, _nextFn: NextFunction) => {
 // Przeglądarka i nginx wysyłają zawsze adres zaczynający się od „/”. Inne formy
 // (`*`, `http://host/…`, ze spacją albo „#”) to skanery: Express parsuje je
 // przestarzałym url.parse() (ostrzeżenie DEP0169), a Next.js rzuca „Invalid URL”.
-// Odrzucamy je, zanim dotrą do Expressa.
+// Odrzucamy je, zanim dotrą do Expressa. Adres zapisany naokoło (/x/../gry) prostuje
+// lib/request-url.ts, żeby konserwacja, blokady IP i limity widziały tę samą stronę co Next.js.
 const ORIGIN_FORM = /^\/[^\s#\u00a0\ufeff]*$/;
 
 function listen(callback: (error?: Error) => void): void {
     const server = http.createServer((req, res) => {
-        if (!req.url || !ORIGIN_FORM.test(req.url)) {
+        const url = req.url && ORIGIN_FORM.test(req.url) ? normalizeUrl(req.url) : null;
+        if (url === null) {
             res.writeHead(400, { 'Content-Type': 'text/plain', Connection: 'close' }).end('Bad request');
             return;
         }
+        if (url !== req.url && (req.method === 'GET' || req.method === 'HEAD')) {
+            res.writeHead(308, { Location: url }).end();
+            return;
+        }
+        req.url = url;
         app(req, res);
     });
     server.once('error', error => callback(error));
