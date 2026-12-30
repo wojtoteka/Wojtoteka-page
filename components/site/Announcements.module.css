@@ -7,7 +7,8 @@
     align-items: baseline;
     gap: 6px 10px;
     flex-wrap: wrap;
-    padding: 10px var(--gutter);
+    /* Na szerokim ekranie tekst zaczyna się równo z logo pod spodem. */
+    padding: 10px max(var(--gutter), (100% - var(--page)) / 2);
     font-size: 0.9375rem;
     line-height: 1.45;
     border-bottom: 1px solid var(--line);

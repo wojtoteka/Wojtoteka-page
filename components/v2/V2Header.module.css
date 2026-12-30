@@ -1,8 +1,11 @@
+/* Leży na treści (ujemny margines) i przykleja się do góry ekranu. sticky, a nie fixed,
+   żeby pasek ogłoszeń nad nim odsuwał menu w dół, zamiast się pod nim chować. */
 .header {
-    position: fixed;
-    inset: 0 0 auto;
+    position: sticky;
+    top: 0;
     z-index: 40;
     height: var(--head-h);
+    margin-bottom: calc(-1 * var(--head-h));
     border-bottom: 1px solid transparent;
     transition: background-color 0.3s ease, border-color 0.3s ease;
 }
@@ -225,6 +228,12 @@
         visibility: hidden;
         clip-path: inset(0 0 100% 0);
         transition: clip-path 0.55s var(--ease), visibility 0s linear 0.55s;
+    }
+
+    /* Otwarte menu zajmuje cały ekran, więc jego górny pasek też staje na samej górze. */
+    .header[data-open] {
+        position: fixed;
+        inset: 0 0 auto;
     }
 
     .header[data-open] .menu {
