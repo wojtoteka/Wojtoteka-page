@@ -162,6 +162,13 @@
     opacity: 0.55;
 }
 
+/* Lista zaraz pod nagłówkiem: jego kreska jest już górną krawędzią listy. */
+.header + .list,
+.header + .empty {
+    margin-top: -28px; /* tyle co margin-bottom nagłówka */
+    border-top: 0;
+}
+
 .itemHead {
     display: flex;
     flex-wrap: wrap;
