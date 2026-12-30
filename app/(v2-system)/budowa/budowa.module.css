@@ -1,0 +1,148 @@
+/* ---------- 503 w budowie ----------
+   5 i 3 stoją jak 404. Zero jest w pasy jak zapora na budowie i trzyma się na dwóch
+   śrubach. Chwilę po wczytaniu prawa wypada, a zero opada i zawisa krzywo na lewej. */
+
+.code {
+    --swing: 9deg;
+    grid-column: 1 / -1;
+    margin-left: -0.04em;
+    padding-bottom: 0.06em;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    /* Trochę mniejsze niż 404: pod tekstem są jeszcze przyciski i mają się zmieścić na ekranie. */
+    font-size: min(36vw, 22rem + 6vw, 32rem);
+    line-height: 0.78;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+    user-select: none;
+    animation: codeIn 1s var(--ease) both;
+}
+
+@keyframes codeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8%);
+        filter: blur(12px);
+    }
+}
+
+/* Cyfry w osobnych elementach: bez tego spacje między nimi rozsunęłyby napis. */
+.code {
+    display: flex;
+}
+
+/* Pełna szerokość litery (cofnięta marginesem), żeby pasy sięgały do samej krawędzi zera. */
+.slot {
+    position: relative;
+    z-index: 1;
+    margin: 0 -0.055em 0 0.015em;
+    letter-spacing: 0;
+}
+
+/* Wszystko obraca się wokół lewej śruby. */
+.push,
+.zero {
+    display: block;
+    transform-origin: 26% 16%;
+}
+
+.zero {
+    color: transparent;
+    background: linear-gradient(-45deg, var(--volt) 25%, var(--ink) 25% 50%, var(--volt) 50% 75%, var(--ink) 75%) 0 0 / 0.24em 0.24em;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-stroke: 0.014em var(--volt);
+    transform: rotate(var(--swing));
+    animation: slip 2.6s ease-in-out 1.1s backwards, sway 9s ease-in-out 6s infinite;
+}
+
+/* Wahadło, które wytraca pęd. */
+@keyframes slip {
+    0% {
+        transform: rotate(0);
+        animation-timing-function: ease-in;
+    }
+    18% {
+        transform: rotate(19deg);
+    }
+    36% {
+        transform: rotate(2deg);
+    }
+    52% {
+        transform: rotate(14deg);
+    }
+    68% {
+        transform: rotate(6deg);
+    }
+    84% {
+        transform: rotate(10.5deg);
+    }
+    100% {
+        transform: rotate(var(--swing));
+    }
+}
+
+/* Potem co kilka sekund lekko drgnie, jak od podmuchu. */
+@keyframes sway {
+    0%,
+    72%,
+    100% {
+        transform: rotate(var(--swing));
+    }
+    78% {
+        transform: rotate(12deg);
+    }
+    84% {
+        transform: rotate(7deg);
+    }
+    90% {
+        transform: rotate(10deg);
+    }
+    95% {
+        transform: rotate(8.5deg);
+    }
+}
+
+/* Najechanie albo dotknięcie popycha zero. */
+.push {
+    transition: transform 1.4s linear(0, 0.42 12%, 1.28 28%, 0.84 44%, 1.1 60%, 0.95 76%, 1.02 90%, 1);
+}
+
+.slot:hover .push {
+    transform: rotate(-7deg);
+}
+
+/* ---------- Śruby ---------- */
+
+.bolt {
+    position: absolute;
+    left: 26%;
+    top: 16%;
+    width: 0.062em;
+    height: 0.062em;
+    margin: -0.031em 0 0 -0.031em;
+    border-radius: 50%;
+    background: linear-gradient(35deg, transparent 42%, var(--ink) 42% 58%, transparent 58%) var(--chalk);
+    box-shadow: 0 0 0 0.012em var(--ink);
+    pointer-events: none;
+}
+
+.lost {
+    left: 64%;
+    animation: fall 0.9s cubic-bezier(0.5, 0, 0.9, 0.6) 0.95s both;
+}
+
+@keyframes fall {
+    0% {
+        transform: none;
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    100% {
+        transform: translate(0.16em, 1.05em) rotate(400deg);
+        opacity: 0;
+    }
+}

@@ -7,8 +7,8 @@ function codeWidth(code: string) {
 }
 
 /**
- * Strona przerwy (budowa, wkrótce) w nowym stylu: etykieta HUD, wielki kod
- * konturem, pod nim tekst i przyciski. Ten sam motyw co 503.
+ * Strona „Wkrótce” w nowym stylu: etykieta HUD, wielki napis
+ * konturem, pod nim tekst i przyciski.
  */
 export function SystemPage({
     code,
