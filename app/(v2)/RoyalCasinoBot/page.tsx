@@ -407,11 +407,6 @@ export default async function RoyalCasinoPage() {
                 </a>
                 <div className={`wrap ${styles.inviteFoot}`}>
                     <p>Bota dodasz na serwer, na którym masz uprawnienia do zarządzania serwerem.</p>
-                    <a href="https://panel.skillhost.pl/ref/wojtoteka" className={styles.host} target="_blank" rel="noopener">
-                        Bot działa na serwerach
-                        <img src="/RoyalCasinoBot/skillhost-color.svg" alt="Skillhost" width={96} height={24} />
-                        <NewTab />
-                    </a>
                 </div>
             </section>
         </>

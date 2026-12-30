@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import styles from './Feedback.module.css';
 
@@ -13,6 +13,8 @@ interface ConfirmOptions {
     title: string;
     body?: string;
     confirmLabel: string;
+    /** Domyślnie „Anuluj”. Podany napis dostaje też fokus: Enter niczego wtedy nie kasuje. */
+    cancelLabel?: string;
     danger?: boolean;
 }
 
@@ -34,7 +36,19 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     const [pending, setPending] = useState<ConfirmOptions | null>(null);
     const resolver = useRef<((value: boolean) => void) | null>(null);
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
     const nextId = useRef(1);
+    const toastsRef = useRef<HTMLDivElement>(null);
+    const lastToast = toasts.at(-1)?.id;
+
+    // Otwarte okno zasłania zwykłe elementy strony. Popover pokazany po nim stoi wyżej,
+    // więc powiadomienie widać także nad oknem.
+    useEffect(() => {
+        const box = toastsRef.current;
+        if (!lastToast || !box?.showPopover || !document.querySelector('dialog[open]')) return;
+        if (box.matches(':popover-open')) box.hidePopover();
+        box.showPopover();
+    }, [lastToast]);
 
     const toast = useCallback((text: string, kind: 'ok' | 'error' = 'ok') => {
         const id = nextId.current++;
@@ -44,7 +58,11 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
 
     const confirm = useCallback((options: ConfirmOptions) => {
         setPending(options);
-        window.setTimeout(() => dialogRef.current?.showModal(), 0);
+        window.setTimeout(() => {
+            dialogRef.current?.showModal();
+            // showModal() wybiera pierwszy przycisk, a tu Enter nie może skasować wpisanych danych.
+            if (options.cancelLabel) cancelRef.current?.focus();
+        }, 0);
         return new Promise<boolean>(resolve => {
             resolver.current = resolve;
         });
@@ -61,7 +79,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
         <FeedbackContext.Provider value={{ toast, confirm }}>
             {children}
 
-            <div className={styles.toasts} aria-live="polite" aria-atomic="false">
+            <div ref={toastsRef} popover="manual" className={styles.toasts} aria-live="polite" aria-atomic="false">
                 {toasts.map(t => (
                     <p key={t.id} className={`${styles.toast} ${t.kind === 'error' ? styles.toastError : ''}`}>
                         <Icon name={t.kind === 'error' ? 'close' : 'check'} size={18} />
@@ -87,8 +105,8 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                             <button type="submit" className={`btn ${pending.danger ? 'btn-danger' : 'btn-primary'}`} autoFocus>
                                 {pending.confirmLabel}
                             </button>
-                            <button type="button" className="btn btn-ghost" onClick={() => settle(false)}>
-                                Anuluj
+                            <button ref={cancelRef} type="button" className="btn btn-ghost" onClick={() => settle(false)}>
+                                {pending.cancelLabel ?? 'Anuluj'}
                             </button>
                         </div>
                     </form>

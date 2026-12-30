@@ -358,32 +358,7 @@
     border: 1px solid var(--line);
 }
 
-/* ---------- Okna ---------- */
-
-.modal {
-    max-height: calc(100dvh - 32px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.modalHead {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.modalTitle {
-    min-width: 0;
-    font-size: 1.5rem;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-}
-
-.modalHead .iconButton {
-    margin: -6px -10px 0 0;
-}
+/* ---------- Okna (samo okno: components/panel/Modal) ---------- */
 
 /* Części formularza: dane domeny i dane klienta stoją osobno. */
 .section {
@@ -400,11 +375,11 @@
     margin-bottom: 14px;
 }
 
-.modal .shortArea {
+.section .shortArea {
     min-height: 84px;
 }
 
-.modal .importArea {
+.importArea:global(.textarea) {
     min-height: 150px;
     font-size: 0.875rem;
 }
@@ -538,14 +513,6 @@
     animation: spin 0.9s linear infinite;
 }
 
-.modal[open] {
-    animation: rise 0.25s var(--ease);
-}
-
-.modal[open]::backdrop {
-    animation: fade 0.25s ease;
-}
-
 @keyframes rise {
     from {
         opacity: 0;
@@ -568,12 +535,6 @@
 @keyframes spin {
     to {
         transform: rotate(360deg);
-    }
-}
-
-@keyframes fade {
-    from {
-        opacity: 0;
     }
 }
 
@@ -632,10 +593,6 @@
     .iconButton {
         width: 44px;
         height: 44px;
-    }
-
-    .modal {
-        padding: 18px;
     }
 }
 

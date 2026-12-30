@@ -1,7 +1,12 @@
 .toasts {
     position: fixed;
-    left: 16px;
-    bottom: 16px;
+    inset: auto auto 16px 16px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
     z-index: 50;
     display: grid;
     gap: 10px;

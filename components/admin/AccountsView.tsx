@@ -6,8 +6,9 @@ import { api } from '@/lib/client/api';
 import { formatDate } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
 import type { ApiKeyRow } from './ApiKeysView';
 import styles from './admin.module.css';
 
@@ -41,18 +42,13 @@ function KeyOptions({ keys }: { keys: ApiKeyRow[] }) {
     );
 }
 
-export function AccountsView() {
-    const accounts = useResource<{ subAccounts: Account[] }>('/api/admin/sub-accounts', LOGIN);
-    const keys = useResource<{ apiKeys: ApiKeyRow[] }>('/api/admin/api-keys', LOGIN);
-    const { toast, confirm } = useFeedback();
+function AccountDialog({ keys, onDone, onClose }: { keys: ApiKeyRow[]; onDone: (message: string) => void; onClose: () => void }) {
     const [busy, setBusy] = useState(false);
-    const [assignments, setAssignments] = useState<Record<number, string>>({});
-    const apiKeys = keys.data?.apiKeys ?? [];
+    const [error, setError] = useState('');
 
     async function create(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         setBusy(true);
         const result = await api('/api/admin/sub-accounts', {
             method: 'POST',
@@ -60,13 +56,40 @@ export function AccountsView() {
             json: { username: values.get('username'), email: values.get('email'), api_key_id: values.get('api_key_id') || null }
         });
         setBusy(false);
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            form.reset();
-            void accounts.reload();
-            notifyPanelChanged();
-        }
+        if (result.ok) onDone(result.data.message || 'Konto utworzone.');
+        else setError(result.data.message || 'Nie udało się utworzyć konta.');
     }
+
+    return (
+        <Modal title="Nowe konto" onClose={onClose}>
+            <form className={ui.form} onSubmit={create}>
+                <div className="field">
+                    <label htmlFor="acc-username">Nazwa użytkownika</label>
+                    <input id="acc-username" name="username" className="input" required minLength={3} maxLength={50} />
+                </div>
+                <div className="field">
+                    <label htmlFor="acc-email">Email (login)</label>
+                    <input id="acc-email" name="email" type="email" className="input" required maxLength={255} />
+                </div>
+                <div className="field">
+                    <label htmlFor="acc-key">Skrzynka (klucz API)</label>
+                    <select id="acc-key" name="api_key_id" className="select" defaultValue="">
+                        <KeyOptions keys={keys} />
+                    </select>
+                </div>
+                <FormEnd busy={busy} error={error} icon="plus" label="Utwórz i wyślij hasło" busyLabel="Tworzenie..." />
+            </form>
+        </Modal>
+    );
+}
+
+export function AccountsView() {
+    const accounts = useResource<{ subAccounts: Account[] }>('/api/admin/sub-accounts', LOGIN);
+    const keys = useResource<{ apiKeys: ApiKeyRow[] }>('/api/admin/api-keys', LOGIN);
+    const { toast, confirm } = useFeedback();
+    const [adding, setAdding] = useState(false);
+    const [assignments, setAssignments] = useState<Record<number, string>>({});
+    const apiKeys = keys.data?.apiKeys ?? [];
 
     async function saveKey(account: Account) {
         const value = assignments[account.id] ?? String(account.api_key_id ?? '');
@@ -119,34 +142,13 @@ export function AccountsView() {
             <PanelHeader
                 title="Konta panelu"
                 description="Konta dla osób, które czytają wiadomości ze swojej skrzynki w /panel. Hasło generuje się samo i idzie mailem."
-                actions={<RefreshButton onClick={reloadAll} loading={accounts.loading} />}
+                actions={
+                    <>
+                        <AddButton onClick={() => setAdding(true)}>Nowe konto</AddButton>
+                        <RefreshButton onClick={reloadAll} loading={accounts.loading} />
+                    </>
+                }
             />
-
-            <form className={ui.block} onSubmit={create}>
-                <h2 className={ui.blockTitle}>Nowe konto</h2>
-                <div className={ui.grid3}>
-                    <div className="field">
-                        <label htmlFor="acc-username">Nazwa użytkownika</label>
-                        <input id="acc-username" name="username" className="input" required minLength={3} maxLength={50} />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="acc-email">Email (login)</label>
-                        <input id="acc-email" name="email" type="email" className="input" required maxLength={255} />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="acc-key">Skrzynka (klucz API)</label>
-                        <select id="acc-key" name="api_key_id" className="select" defaultValue="">
-                            <KeyOptions keys={apiKeys} />
-                        </select>
-                    </div>
-                </div>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Icon name="plus" size={20} />
-                        {busy ? 'Tworzenie...' : 'Utwórz konto i wyślij hasło'}
-                    </button>
-                </div>
-            </form>
 
             {accounts.error && <LoadError message={accounts.error} onRetry={accounts.reload} />}
 
@@ -207,6 +209,19 @@ export function AccountsView() {
                         ))}
                     </ul>
                 ))}
+
+            {adding && (
+                <AccountDialog
+                    keys={apiKeys}
+                    onClose={() => setAdding(false)}
+                    onDone={message => {
+                        setAdding(false);
+                        toast(message);
+                        void accounts.reload();
+                        notifyPanelChanged();
+                    }}
+                />
+            )}
         </>
     );
 }

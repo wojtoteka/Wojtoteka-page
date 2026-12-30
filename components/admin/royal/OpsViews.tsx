@@ -6,8 +6,9 @@ import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client/api';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
 import { AUDIT_ACTIONS, guildIconUrl, money, type PlayerLike } from '@/lib/royal/meta';
 import { API, LOGIN, Player, Tiles, rs, url, useBridge, when } from './shared';
 
@@ -371,55 +372,74 @@ interface Payout extends PlayerLike {
     created_at: number;
 }
 
+function PayoutDialog({ onDone, onClose }: { onDone: (message: string) => void; onClose: () => void }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
+    async function create(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const v = new FormData(event.currentTarget);
+        setBusy(true);
+        const result = await api(`${API}/payouts`, {
+            method: 'POST',
+            loginPath: LOGIN,
+            json: { userId: v.get('userId'), amount: v.get('amount'), status: v.get('status'), note: v.get('note') }
+        });
+        setBusy(false);
+        if (result.ok) onDone(result.data.message || 'Dodano wpis.');
+        else setError(result.data.message || 'Nie udało się dodać wpisu.');
+    }
+
+    return (
+        <Modal title="Nowa wypłata" onClose={onClose}>
+            <form className={ui.form} onSubmit={create}>
+                <div className="field">
+                    <label htmlFor="po-user">ID gracza</label>
+                    <input id="po-user" name="userId" className="input" inputMode="numeric" required />
+                </div>
+                <div className="field">
+                    <label htmlFor="po-amount">Kredyty</label>
+                    <input id="po-amount" name="amount" className="input" type="number" min={1} required />
+                </div>
+                <div className="field">
+                    <label htmlFor="po-status">Status</label>
+                    <select id="po-status" name="status" className="select">
+                        <option value="oczekuje">Oczekuje</option>
+                        <option value="zrobione">Zrobione</option>
+                        <option value="odrzucone">Odrzucone</option>
+                    </select>
+                </div>
+                <div className="field">
+                    <label htmlFor="po-note">Notatka</label>
+                    <input id="po-note" name="note" className="input" maxLength={1000} />
+                </div>
+                <FormEnd busy={busy} error={error} icon="plus" label="Dodaj wpis" />
+            </form>
+        </Modal>
+    );
+}
+
 export function PayoutsView() {
     const [status, setStatus] = useState('');
     const [page, setPage] = useState(1);
     const { data, error, loading, reload } = useResource<{ rows: Payout[]; total: number; sum: number; per: number }>(url('/payouts', { status, page }), LOGIN);
+    const { toast } = useFeedback();
     const { run, busy } = useAction(() => void reload());
+    const [adding, setAdding] = useState(false);
     const pages = data ? Math.max(1, Math.ceil(data.total / data.per)) : 1;
-
-    async function create(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const v = new FormData(form);
-        if (await run('/payouts', { userId: v.get('userId'), amount: v.get('amount'), status: v.get('status'), note: v.get('note') })) form.reset();
-    }
 
     return (
         <>
             <PanelHeader
                 title="Wypłaty"
                 description="Księga ręcznych wypłat kredytów prowadzona przez staff (to samo co /payout w bocie admina). Wpis nie zmienia salda gracza."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton onClick={() => setAdding(true)}>Nowy wpis</AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
-            <form className={ui.block} onSubmit={create}>
-                <h2 className={ui.blockTitle}>Nowy wpis</h2>
-                <div className={rs.inline}>
-                    <div className="field">
-                        <label htmlFor="po-user">ID gracza</label>
-                        <input id="po-user" name="userId" className="input" inputMode="numeric" required />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="po-amount">Kredyty</label>
-                        <input id="po-amount" name="amount" className="input" type="number" min={1} required />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="po-status">Status</label>
-                        <select id="po-status" name="status" className="select">
-                            <option value="oczekuje">Oczekuje</option>
-                            <option value="zrobione">Zrobione</option>
-                            <option value="odrzucone">Odrzucone</option>
-                        </select>
-                    </div>
-                    <div className="field">
-                        <label htmlFor="po-note">Notatka</label>
-                        <input id="po-note" name="note" className="input" maxLength={1000} />
-                    </div>
-                    <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-                        Dodaj
-                    </button>
-                </div>
-            </form>
             <div className={rs.filters}>
                 <div className="field">
                     <label htmlFor="po-filter">Status</label>
@@ -485,6 +505,18 @@ export function PayoutsView() {
                     </div>
                 ))}
             {data && <Pager page={page} pages={pages} total={data.total} onPage={setPage} />}
+
+            {adding && (
+                <PayoutDialog
+                    onClose={() => setAdding(false)}
+                    onDone={message => {
+                        setAdding(false);
+                        toast(message);
+                        void reload();
+                        notifyPanelChanged();
+                    }}
+                />
+            )}
         </>
     );
 }

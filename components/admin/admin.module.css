@@ -47,11 +47,6 @@
     background: var(--ink);
 }
 
-.dialogForm {
-    display: grid;
-    gap: 18px;
-}
-
 .dialogTitle {
     font-size: var(--step-3);
     line-height: 1;

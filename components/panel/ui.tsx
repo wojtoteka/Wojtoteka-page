@@ -1,6 +1,6 @@
 'use client';
 
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import styles from './ui.module.css';
 
 export { styles as ui };
@@ -14,6 +14,16 @@ export function PanelHeader({ title, description, actions }: { title: string; de
             </div>
             {actions && <div className={styles.headerActions}>{actions}</div>}
         </header>
+    );
+}
+
+/** Główny przycisk w nagłówku sekcji: otwiera okno z formularzem. */
+export function AddButton({ children, icon = 'plus', onClick }: { children: React.ReactNode; icon?: IconName; onClick: () => void }) {
+    return (
+        <button type="button" className="btn btn-primary btn-sm" onClick={onClick}>
+            <Icon name={icon} size={16} />
+            {children}
+        </button>
     );
 }
 

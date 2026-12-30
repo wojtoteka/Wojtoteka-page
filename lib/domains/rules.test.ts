@@ -67,44 +67,32 @@ test('próg przypomnienia nie przepada, gdy serwer nie działał w danym dniu', 
 });
 
 test('rejestr: brak daty i data z rejestru idą za rejestrem', () => {
-    const today = '2027-01-10';
-    assert.deepEqual(applyRegistry({ expires_on: null, date_source: 'manual', registry_expires_on: null }, '2027-05-01', today), {
+    assert.deepEqual(applyRegistry({ expires_on: null, date_source: 'manual', registry_expires_on: null }, '2027-05-01'), {
         expires_on: '2027-05-01', date_source: 'whois', outcome: 'first'
     });
     const follow = { expires_on: '2027-01-20', date_source: 'whois', registry_expires_on: '2027-01-20' } as const;
-    assert.deepEqual(applyRegistry(follow, '2028-01-20', today), { expires_on: '2028-01-20', date_source: 'whois', outcome: 'renewed' });
+    assert.deepEqual(applyRegistry(follow, '2028-01-20'), { expires_on: '2028-01-20', date_source: 'whois', outcome: 'renewed' });
     // Dzień różnicy między RDAP a WHOIS to nie przedłużenie.
-    assert.equal(applyRegistry(follow, '2027-01-21', today).outcome, 'same');
-    assert.equal(applyRegistry(follow, '2027-01-21', today).expires_on, '2027-01-20');
-    assert.equal(applyRegistry(follow, '2026-11-01', today).outcome, 'changed');
+    assert.equal(applyRegistry(follow, '2027-01-21').outcome, 'same');
+    assert.equal(applyRegistry(follow, '2027-01-21').expires_on, '2027-01-20');
+    assert.equal(applyRegistry(follow, '2026-11-01').outcome, 'changed');
 });
 
-test('rejestr: data wpisana ręcznie zostaje, dopóki domena nie zostanie przedłużona', () => {
-    const today = '2027-01-10';
+test('rejestr: przy dacie wpisanej ręcznie wygrywa późniejsza', () => {
     const manual = { expires_on: '2027-06-01', date_source: 'manual', registry_expires_on: null } as const;
-    // Domena opłacona na kilka lat, a klient rozlicza się co rok.
-    assert.deepEqual(applyRegistry(manual, '2029-06-01', today), { expires_on: '2027-06-01', date_source: 'manual', outcome: 'same' });
-    assert.deepEqual(applyRegistry({ ...manual, registry_expires_on: '2027-06-01' }, '2028-06-01', today), {
+    assert.deepEqual(applyRegistry(manual, '2029-06-01'), { expires_on: '2029-06-01', date_source: 'whois', outcome: 'renewed' });
+    assert.deepEqual(applyRegistry({ ...manual, registry_expires_on: '2027-06-01' }, '2028-06-01'), {
         expires_on: '2028-06-01', date_source: 'whois', outcome: 'renewed'
     });
     // „+1 rok” kliknięte, zanim domenę przedłużono w rejestrze: starsza data z rejestru nic nie cofa...
     const ahead = { expires_on: '2028-06-01', date_source: 'manual', registry_expires_on: '2027-06-01' } as const;
-    assert.deepEqual(applyRegistry(ahead, '2027-06-01', today), { expires_on: '2028-06-01', date_source: 'manual', outcome: 'same' });
+    assert.deepEqual(applyRegistry(ahead, '2027-06-01'), { expires_on: '2028-06-01', date_source: 'manual', outcome: 'same' });
     // ...a gdy rejestr ją dogoni, potwierdza przedłużenie i panel znów za nim idzie.
-    assert.deepEqual(applyRegistry(ahead, '2028-06-01', today), { expires_on: '2028-06-01', date_source: 'whois', outcome: 'renewed' });
+    assert.deepEqual(applyRegistry(ahead, '2028-06-01'), { expires_on: '2028-06-01', date_source: 'whois', outcome: 'renewed' });
     // „+2 lata” w panelu, a rok w rejestrze: przedłużenie jest, data z panelu zostaje.
-    assert.deepEqual(applyRegistry({ ...ahead, expires_on: '2029-06-01' }, '2028-06-01', today), {
+    assert.deepEqual(applyRegistry({ ...ahead, expires_on: '2029-06-01' }, '2028-06-01'), {
         expires_on: '2029-06-01', date_source: 'manual', outcome: 'renewed'
     });
-});
-
-test('rejestr: wpisana data minęła bez reakcji, więc decyduje rejestr', () => {
-    const today = '2027-01-10';
-    const missed = { expires_on: '2027-01-05', date_source: 'manual', registry_expires_on: '2028-01-05' } as const;
-    assert.deepEqual(applyRegistry(missed, '2028-01-05', today), { expires_on: '2028-01-05', date_source: 'whois', outcome: 'renewed' });
-    // W dniu wygaśnięcia jeszcze nie, a wygasła także w rejestrze zostaje wygasła.
-    assert.equal(applyRegistry({ ...missed, expires_on: today }, '2028-01-05', today).outcome, 'same');
-    assert.equal(applyRegistry({ ...missed, registry_expires_on: null }, '2027-01-08', today).expires_on, '2027-01-05');
 });
 
 test('nazwa domeny: adres, www i polskie znaki', () => {

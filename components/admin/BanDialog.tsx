@@ -1,11 +1,11 @@
 'use client';
 
-import { forwardRef, useImperativeHandle, useRef, useState, type FormEvent } from 'react';
+import { forwardRef, useImperativeHandle, useState, type FormEvent } from 'react';
 import { api } from '@/lib/client/api';
 import { useFeedback } from '@/components/panel/Feedback';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
 import { ui } from '@/components/panel/ui';
-import styles from './admin.module.css';
 
 export interface BanDialogHandle {
     open: (ip: string) => void;
@@ -23,15 +23,15 @@ export const BAN_DURATIONS = [
 
 /** Okno blokady IP otwierane z listy wiadomości. */
 export const BanDialog = forwardRef<BanDialogHandle, { onBanned?: () => void }>(function BanDialog({ onBanned }, ref) {
-    const dialogRef = useRef<HTMLDialogElement>(null);
     const [ip, setIp] = useState('');
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
     const { toast } = useFeedback();
 
     useImperativeHandle(ref, () => ({
         open(value: string) {
+            setError('');
             setIp(value);
-            dialogRef.current?.showModal();
         }
     }));
 
@@ -45,20 +45,21 @@ export const BanDialog = forwardRef<BanDialogHandle, { onBanned?: () => void }>(
             json: { ipAddress: ip, reason: data.get('reason'), scope: data.get('scope'), days: Number(data.get('days')) }
         });
         setBusy(false);
-        toast(result.data.message || (result.ok ? 'Zablokowano.' : 'Nie udało się zablokować.'), result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            dialogRef.current?.close();
-            notifyPanelChanged();
-            onBanned?.();
+        if (!result.ok) {
+            setError(result.data.message || 'Nie udało się zablokować.');
+            return;
         }
+        toast(result.data.message || 'Zablokowano.');
+        setIp('');
+        notifyPanelChanged();
+        onBanned?.();
     }
 
+    if (!ip) return null;
+
     return (
-        <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="ban-title">
-            <form className={styles.dialogForm} onSubmit={onSubmit}>
-                <h2 id="ban-title" className={styles.dialogTitle}>
-                    Zablokuj {ip}
-                </h2>
+        <Modal title={`Zablokuj ${ip}`} onClose={() => setIp('')}>
+            <form className={ui.form} onSubmit={onSubmit}>
                 <div className="field">
                     <label htmlFor="ban-reason">Powód (widzisz go tylko Ty)</label>
                     <input id="ban-reason" name="reason" className="input" defaultValue="Spam/Abuse" maxLength={255} />
@@ -82,15 +83,8 @@ export const BanDialog = forwardRef<BanDialogHandle, { onBanned?: () => void }>(
                         ))}
                     </select>
                 </div>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-danger" disabled={busy}>
-                        {busy ? 'Blokowanie...' : 'Zablokuj adres'}
-                    </button>
-                    <button type="button" className="btn btn-ghost" onClick={() => dialogRef.current?.close()}>
-                        Anuluj
-                    </button>
-                </div>
+                <FormEnd busy={busy} error={error} icon="ban" label="Zablokuj adres" busyLabel="Blokowanie..." danger />
             </form>
-        </dialog>
+        </Modal>
     );
 });

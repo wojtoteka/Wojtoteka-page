@@ -151,11 +151,9 @@ export interface RegistryDecision {
  * Co zrobić z datą, którą podał rejestr:
  * - brak daty w panelu: bierzemy datę z rejestru,
  * - data pochodzi z rejestru: idziemy za nim,
- * - data wpisana ręcznie: zostaje, dopóki rejestr nie pokaże przedłużenia (nowsza data niż
- *   przy poprzednim sprawdzeniu) albo dopóki wpisana data nie minie bez reakcji.
- *   Data z rejestru wcześniejsza niż wpisana nigdy jej nie cofa.
+ * - data wpisana ręcznie: wygrywa późniejsza z dwóch, więc starsza data z rejestru jej nie cofa.
  */
-export function applyRegistry(state: RegistryState, registryDate: string, today: string): RegistryDecision {
+export function applyRegistry(state: RegistryState, registryDate: string): RegistryDecision {
     const { expires_on: current, date_source: source, registry_expires_on: previous } = state;
     if (!current) return { expires_on: registryDate, date_source: 'whois', outcome: 'first' };
 
@@ -168,9 +166,8 @@ export function applyRegistry(state: RegistryState, registryDate: string, today:
     }
 
     const registryMoved = !!previous && daysBetween(previous, registryDate) > SAME_DATE_DAYS;
-    const missed = daysBetween(today, current) < 0 && daysBetween(today, registryDate) >= 0;
     if (same) return { expires_on: current, date_source: registryMoved ? 'whois' : 'manual', outcome: registryMoved ? 'renewed' : 'same' };
-    if (ahead > 0 && (registryMoved || missed)) return { expires_on: registryDate, date_source: 'whois', outcome: 'renewed' };
+    if (ahead > 0) return { expires_on: registryDate, date_source: 'whois', outcome: 'renewed' };
     return { expires_on: current, date_source: 'manual', outcome: registryMoved ? 'renewed' : 'same' };
 }
 

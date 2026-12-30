@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatDate } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
-import { Empty, LoadError, PanelHeader, RefreshButton, ui } from '@/components/panel/ui';
+import { FormEnd, Modal } from '@/components/panel/Modal';
+import { AddButton, Empty, LoadError, PanelHeader, RefreshButton, ui } from '@/components/panel/ui';
 
 interface Ban {
     id: number;
@@ -17,15 +17,13 @@ interface Ban {
 
 const LOGIN = '/panel/logowanie';
 
-export function PanelBansView() {
-    const { data, error, loading, reload } = useResource<{ bannedIPs: Ban[] }>('/api/panel/banned-ips', LOGIN);
-    const { toast, confirm } = useFeedback();
+function NewBanDialog({ onDone, onClose }: { onDone: (message: string) => void; onClose: () => void }) {
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
 
     async function add(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         setBusy(true);
         const result = await api('/api/panel/ban-ip', {
             method: 'POST',
@@ -33,12 +31,31 @@ export function PanelBansView() {
             json: { ipAddress: String(values.get('ip') || '').trim(), reason: values.get('reason') }
         });
         setBusy(false);
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            form.reset();
-            void reload();
-        }
+        if (result.ok) onDone(result.data.message || 'Zablokowano.');
+        else setError(result.data.message || 'Nie udało się zablokować.');
     }
+
+    return (
+        <Modal title="Zablokuj adres" onClose={onClose}>
+            <form className={ui.form} onSubmit={add}>
+                <div className="field">
+                    <label htmlFor="pban-ip">Adres IP</label>
+                    <input id="pban-ip" name="ip" className="input" required autoComplete="off" spellCheck={false} />
+                </div>
+                <div className="field">
+                    <label htmlFor="pban-reason">Powód</label>
+                    <input id="pban-reason" name="reason" className="input" defaultValue="Spam/Abuse" maxLength={255} />
+                </div>
+                <FormEnd busy={busy} error={error} icon="ban" label="Zablokuj" busyLabel="Blokowanie..." danger />
+            </form>
+        </Modal>
+    );
+}
+
+export function PanelBansView() {
+    const { data, error, loading, reload } = useResource<{ bannedIPs: Ban[] }>('/api/panel/banned-ips', LOGIN);
+    const { toast, confirm } = useFeedback();
+    const [adding, setAdding] = useState(false);
 
     async function unban(entry: Ban) {
         const ok = await confirm({ title: `Zdjąć blokadę z ${entry.ip_address}?`, confirmLabel: 'Zdejmij blokadę' });
@@ -53,28 +70,15 @@ export function PanelBansView() {
             <PanelHeader
                 title="Blokady"
                 description="Zablokowane adresy nie mogą wysłać wiadomości do Twojej skrzynki. Blokada nie wpływa na inne strony."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton icon="ban" onClick={() => setAdding(true)}>
+                            Zablokuj adres
+                        </AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
-
-            <form className={ui.block} onSubmit={add}>
-                <h2 className={ui.blockTitle}>Zablokuj adres</h2>
-                <div className={ui.grid2}>
-                    <div className="field">
-                        <label htmlFor="pban-ip">Adres IP</label>
-                        <input id="pban-ip" name="ip" className="input" required autoComplete="off" spellCheck={false} />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="pban-reason">Powód</label>
-                        <input id="pban-reason" name="reason" className="input" defaultValue="Spam/Abuse" maxLength={255} />
-                    </div>
-                </div>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-danger" disabled={busy}>
-                        <Icon name="ban" size={20} />
-                        {busy ? 'Blokowanie...' : 'Zablokuj'}
-                    </button>
-                </div>
-            </form>
 
             {error && <LoadError message={error} onRetry={reload} />}
             {data &&
@@ -110,6 +114,17 @@ export function PanelBansView() {
                         </table>
                     </div>
                 ))}
+
+            {adding && (
+                <NewBanDialog
+                    onClose={() => setAdding(false)}
+                    onDone={message => {
+                        setAdding(false);
+                        toast(message);
+                        void reload();
+                    }}
+                />
+            )}
         </>
     );
 }

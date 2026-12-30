@@ -7,8 +7,9 @@ import { api } from '@/lib/client/api';
 import { formatDate } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
 import styles from './admin.module.css';
 
 export interface ApiKeyRow {
@@ -91,19 +92,13 @@ ${body}
 </script>`;
 }
 
-export function ApiKeysView() {
-    const { data, error, loading, reload } = useResource<{ apiKeys: ApiKeyRow[] }>('/api/admin/api-keys', LOGIN);
-    const { toast, confirm } = useFeedback();
-    const [created, setCreated] = useState<{ name: string; key: string } | null>(null);
+function ApiKeyDialog({ onDone, onClose }: { onDone: (key: { name: string; key: string }) => void; onClose: () => void }) {
     const [busy, setBusy] = useState(false);
-    const [guide, setGuide] = useState<ApiKeyRow | null>(null);
-    const [guideKeyVisible, setGuideKeyVisible] = useState(false);
-    const guideRef = useRef<HTMLDialogElement>(null);
+    const [error, setError] = useState('');
 
     async function create(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         setBusy(true);
         const result = await api<{ apiKey: { api_key: string; name: string } }>('/api/admin/api-keys', {
             method: 'POST',
@@ -115,15 +110,49 @@ export function ApiKeysView() {
             }
         });
         setBusy(false);
-        if (!result.ok) {
-            toast(result.data.message || 'Nie udało się utworzyć klucza.', 'error');
-            return;
-        }
-        form.reset();
-        setCreated({ name: result.data.apiKey.name, key: result.data.apiKey.api_key });
-        void reload();
-        notifyPanelChanged();
+        if (result.ok) onDone({ name: result.data.apiKey.name, key: result.data.apiKey.api_key });
+        else setError(result.data.message || 'Nie udało się utworzyć klucza.');
     }
+
+    return (
+        <Modal title="Nowy klucz API" wide onClose={onClose}>
+            <form className={ui.form} onSubmit={create}>
+                <div className={ui.grid2}>
+                    <div className="field">
+                        <label htmlFor="key-name">Nazwa</label>
+                        <input id="key-name" name="name" className="input" required maxLength={255} />
+                        <p className="hint">Np. nazwa strony klienta. Widać ją w mailach z powiadomieniem.</p>
+                    </div>
+                    <div className="field">
+                        <label htmlFor="key-email">Email do powiadomień</label>
+                        <input id="key-email" name="notification_email" type="email" className="input" maxLength={255} />
+                        <p className="hint">Puste pole: bez maili, wiadomości tylko w panelu.</p>
+                    </div>
+                </div>
+                <fieldset className={ui.fieldset}>
+                    <legend>Pola formularza (każde zaznaczone będzie wymagane)</legend>
+                    <div className={ui.options}>
+                        {FIELDS.map(f => (
+                            <label key={f.key} className="check">
+                                <input type="checkbox" name={f.key} defaultChecked={f.defaultOn} /> {f.label}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+                <FormEnd busy={busy} error={error} icon="plus" label="Utwórz klucz" busyLabel="Tworzenie..." />
+            </form>
+        </Modal>
+    );
+}
+
+export function ApiKeysView() {
+    const { data, error, loading, reload } = useResource<{ apiKeys: ApiKeyRow[] }>('/api/admin/api-keys', LOGIN);
+    const { toast, confirm } = useFeedback();
+    const [created, setCreated] = useState<{ name: string; key: string } | null>(null);
+    const [adding, setAdding] = useState(false);
+    const [guide, setGuide] = useState<ApiKeyRow | null>(null);
+    const [guideKeyVisible, setGuideKeyVisible] = useState(false);
+    const guideRef = useRef<HTMLDialogElement>(null);
 
     async function toggle(key: ApiKeyRow) {
         const result = await api(`/api/admin/api-keys/${key.id}/toggle`, { method: 'PATCH', loginPath: LOGIN });
@@ -158,54 +187,28 @@ export function ApiKeysView() {
             <PanelHeader
                 title="Klucze API"
                 description="Każdy klucz to osobna skrzynka dla formularza na cudzej stronie. Wybierasz, jakie pola zbiera i gdzie wysyła powiadomienia."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton onClick={() => setAdding(true)}>Nowy klucz</AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
 
-            <form className={ui.block} onSubmit={create}>
-                <h2 className={ui.blockTitle}>Nowy klucz</h2>
-                <div className={ui.grid2}>
-                    <div className="field">
-                        <label htmlFor="key-name">Nazwa</label>
-                        <input id="key-name" name="name" className="input" required maxLength={255} />
-                        <p className="hint">Np. nazwa strony klienta. Widać ją w mailach z powiadomieniem.</p>
-                    </div>
-                    <div className="field">
-                        <label htmlFor="key-email">Email do powiadomień</label>
-                        <input id="key-email" name="notification_email" type="email" className="input" maxLength={255} />
-                        <p className="hint">Puste pole: bez maili, wiadomości tylko w panelu.</p>
-                    </div>
+            {created && (
+                <div className={`notice ${ui.created}`} role="status">
+                    <p>
+                        Klucz <strong>{created.name}</strong> jest gotowy. Przekaż go właścicielowi strony:
+                    </p>
+                    <MaskedApiKey key={created.key} value={created.key} />
                 </div>
-                <fieldset className={ui.fieldset}>
-                    <legend>Pola formularza (każde zaznaczone będzie wymagane)</legend>
-                    <div className={ui.options}>
-                        {FIELDS.map(f => (
-                            <label key={f.key} className="check">
-                                <input type="checkbox" name={f.key} defaultChecked={f.defaultOn} /> {f.label}
-                            </label>
-                        ))}
-                    </div>
-                </fieldset>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Icon name="plus" size={20} />
-                        {busy ? 'Tworzenie...' : 'Utwórz klucz'}
-                    </button>
-                </div>
-                {created && (
-                    <div className="notice">
-                        <p>
-                            Klucz <strong>{created.name}</strong> jest gotowy. Przekaż go właścicielowi strony:
-                        </p>
-                        <MaskedApiKey key={created.key} value={created.key} />
-                    </div>
-                )}
-            </form>
+            )}
 
             {error && <LoadError message={error} onRetry={reload} />}
 
             {data &&
                 (data.apiKeys.length === 0 ? (
-                    <Empty>Nie ma jeszcze żadnego klucza. Utwórz pierwszy formularzem powyżej.</Empty>
+                    <Empty>Nie ma jeszcze żadnego klucza. Utwórz pierwszy przyciskiem „Nowy klucz”.</Empty>
                 ) : (
                     <ul role="list" className={ui.list}>
                         {data.apiKeys.map(key => (
@@ -272,6 +275,18 @@ export function ApiKeysView() {
                     </div>
                 )}
             </dialog>
+
+            {adding && (
+                <ApiKeyDialog
+                    onClose={() => setAdding(false)}
+                    onDone={key => {
+                        setAdding(false);
+                        setCreated(key);
+                        void reload();
+                        notifyPanelChanged();
+                    }}
+                />
+            )}
         </>
     );
 }

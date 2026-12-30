@@ -1,40 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Icon, type IconName } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatFullDate, plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { LoadError, ui } from '@/components/panel/ui';
 import { CHANNELS, SERVICES, addYears, formatDay, formatPrice, parseNotes, suggestPaidUntil, type Channel } from '@/lib/domains/rules';
 import type { DomainSettings } from '@/lib/domains/store';
-import admin from '../admin.module.css';
 import styles from './domains.module.css';
 import { API, LOGIN, clientLabel, type Client, type Domain } from './shared';
 
-// ---------- Okno i wysyłanie formularza ----------
-
-function Modal({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
-    const ref = useRef<HTMLDialogElement>(null);
-    useEffect(() => {
-        const dialog = ref.current;
-        if (dialog && !dialog.open) dialog.showModal();
-    }, []);
-    return (
-        <dialog ref={ref} className={`${admin.dialog} ${wide ? admin.dialogWide : ''} ${styles.modal}`} onClose={onClose} aria-labelledby="domain-dialog-title">
-            <div className={styles.modalHead}>
-                <h2 id="domain-dialog-title" className={styles.modalTitle}>
-                    {title}
-                </h2>
-                <button type="button" className={styles.iconButton} onClick={() => ref.current?.close()} aria-label="Zamknij" title="Zamknij">
-                    <Icon name="close" size={18} />
-                </button>
-            </div>
-            {children}
-        </dialog>
-    );
-}
+// ---------- Wysyłanie formularza ----------
 
 /** Wysyła formularz; błąd zostaje w oknie, bo powiadomienie schowałoby się pod nim. */
 function useSubmit(onDone: (data: { message?: string; ids?: number[] }) => void) {
@@ -49,33 +28,6 @@ function useSubmit(onDone: (data: { message?: string; ids?: number[] }) => void)
         else setError(result.data.message || 'Nie udało się zapisać.');
     }
     return { busy, error, send };
-}
-
-function FormEnd({ busy, error, icon, label, busyLabel = 'Zapisywanie...', disabled, children }: {
-    busy: boolean;
-    error: string;
-    icon: IconName;
-    label: string;
-    busyLabel?: string;
-    disabled?: boolean;
-    children?: React.ReactNode;
-}) {
-    return (
-        <>
-            {error && (
-                <p className="notice notice-error" role="alert">
-                    {error}
-                </p>
-            )}
-            <div className={ui.formActions}>
-                <button type="submit" className="btn btn-primary" disabled={busy || disabled}>
-                    <Icon name={icon} size={20} />
-                    {busy ? busyLabel : label}
-                </button>
-                {children}
-            </div>
-        </>
-    );
 }
 
 type Done = (data: { message?: string; ids?: number[] }) => void;
@@ -124,11 +76,11 @@ export function DomainDialog({ domain, clients, domains, forClient, onDone, onCl
 
     return (
         <Modal title={domain ? `Edytuj ${domain.name}` : 'Nowa domena'} wide onClose={onClose}>
-            <form className={admin.dialogForm} onSubmit={submit}>
+            <form className={ui.form} onSubmit={submit}>
                 <Section number="01" title="Domena">
                     <div className="field">
                         <label htmlFor="dom-domains">Nazwa domeny</label>
-                        <input id="dom-domains" name="domains" className="input" required maxLength={2000} defaultValue={domain?.name} placeholder="klient.pl" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus />
+                        <input id="dom-domains" name="domains" className="input" required maxLength={2000} defaultValue={domain?.name} placeholder="klient.pl" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                         {!domain && <p className="hint">Strona ma kilka domen? Wpisz je po przecinku: klient.pl, klient.eu. Każda będzie mieć własny termin, a cena zapisze się przy pierwszej.</p>}
                     </div>
                     <div className={ui.grid2}>
@@ -241,7 +193,7 @@ export function ExtendDialog({ domain, initial, onDone, onClose }: { domain: Dom
 
     return (
         <Modal title={`Przedłuż ${domain.name}`} onClose={onClose}>
-            <form className={admin.dialogForm} onSubmit={submit}>
+            <form className={ui.form} onSubmit={submit}>
                 <p className="muted">{domain.expires_on ? `Teraz: ${formatDay(domain.expires_on)}` : 'Ta domena nie ma jeszcze daty.'}</p>
                 <fieldset className={ui.fieldset}>
                     <legend>Nowy termin</legend>
@@ -270,7 +222,7 @@ export function ExtendDialog({ domain, initial, onDone, onClose }: { domain: Dom
                         <input id="ext-amount" className="input" inputMode="decimal" required maxLength={12} value={amountValue} onChange={event => setAmount(event.target.value)} />
                     </div>
                 )}
-                <p className="hint">Zmienia tylko termin w panelu. Samą domenę przedłużasz u rejestratora{domain.registrar ? ` (${domain.registrar})` : ''}.</p>
+                <p className="hint">Przypomnienia o starym terminie ustaną. Samą domenę przedłużasz u rejestratora{domain.registrar ? ` (${domain.registrar})` : ''}.</p>
                 <FormEnd busy={busy} error={error} icon="calendar" label="Zapisz termin" />
             </form>
         </Modal>
@@ -289,11 +241,11 @@ export function PaymentDialog({ domain, today, onDone, onClose }: { domain: Doma
 
     return (
         <Modal title={`Wpłata za ${domain.name}`} onClose={onClose}>
-            <form className={admin.dialogForm} onSubmit={submit}>
+            <form className={ui.form} onSubmit={submit}>
                 <div className={ui.grid2}>
                     <div className="field">
                         <label htmlFor="pay-amount">Kwota, zł</label>
-                        <input id="pay-amount" name="amount" className="input" inputMode="decimal" required maxLength={12} defaultValue={domain.price?.toString().replace('.', ',')} autoFocus />
+                        <input id="pay-amount" name="amount" className="input" inputMode="decimal" required maxLength={12} defaultValue={domain.price?.toString().replace('.', ',')} />
                     </div>
                     <div className="field">
                         <label htmlFor="pay-on">Data wpłaty</label>
@@ -390,7 +342,7 @@ export function ImportDialog({ onDone, onClose }: { onDone: Done; onClose: () =>
     return (
         <Modal title="Wklej z notatnika" wide onClose={onClose}>
             <form
-                className={admin.dialogForm}
+                className={ui.form}
                 onSubmit={event => {
                     event.preventDefault();
                     void send('/import', 'POST', { text });
@@ -405,7 +357,7 @@ export function ImportDialog({ onDone, onClose }: { onDone: Done; onClose: () =>
                         value={text}
                         onChange={event => setText(event.target.value)}
                         placeholder={'klient.pl - 12.03.2027 - 120 zł - jan@klient.pl - kontakt whatsapp\nsklep.pl, sklep.eu - 1.06.2027 - 250 - 600 100 200'}
-                        autoFocus
+                       
                     />
                     <p className="hint">Domena - data odnowienia - cena - kontakt - notatka. Brak daty uzupełni rejestr.</p>
                 </div>
@@ -472,7 +424,7 @@ export function SettingsDialog({ settings, onDone, onClose }: { settings: Domain
 
     return (
         <Modal title="Ustawienia przypomnień" onClose={onClose}>
-            <form className={admin.dialogForm} onSubmit={submit}>
+            <form className={ui.form} onSubmit={submit}>
                 <div className="field">
                     <label htmlFor="set-email">Na jaki adres wysyłać</label>
                     <input id="set-email" name="email" type="email" className="input" maxLength={255} defaultValue={settings.email} placeholder={fallback || 'ty@example.com'} />
@@ -501,7 +453,7 @@ export function SettingsDialog({ settings, onDone, onClose }: { settings: Domain
                         <input type="checkbox" name="reminders" defaultChecked={settings.reminders} /> Mail z przypomnieniem
                     </label>
                     <label className="check">
-                        <input type="checkbox" name="renewalMail" defaultChecked={settings.renewalMail} /> Mail, gdy domena została przedłużona
+                        <input type="checkbox" name="renewalMail" defaultChecked={settings.renewalMail} /> Mail z potwierdzeniem, gdy termin się zmieni
                     </label>
                     <label className="check">
                         <input type="checkbox" name="whois" defaultChecked={settings.whois} /> Sprawdzanie w rejestrze, każda domena raz na dobę

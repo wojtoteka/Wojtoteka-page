@@ -1,13 +1,14 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatDate, formatFullDate, toDateTimeLocal } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
 import { ANNOUNCEMENT_PAGES } from '@/lib/announcement-pages';
 import { StatusAnnouncementCard } from '@/components/site/StatusAnnouncementCard';
 import styles from './admin.module.css';
@@ -79,19 +80,19 @@ function parseList(raw: string): string[] {
     }
 }
 
-export function AnnouncementsView({ serverStatus = false }: { serverStatus?: boolean }) {
-    const { data, error, loading, reload } = useResource<{ announcements: Announcement[] }>('/api/admin/announcements', LOGIN);
-    const { toast, confirm } = useFeedback();
-    const [editing, setEditing] = useState<Announcement | null>(null);
+function AnnouncementDialog({ editing, serverStatus, onDone, onClose }: {
+    editing: Announcement | null;
+    serverStatus: boolean;
+    onDone: (message: string) => void;
+    onClose: () => void;
+}) {
     const [busy, setBusy] = useState(false);
-    const formRef = useRef<HTMLFormElement>(null);
-    // Klucz wymusza świeży formularz po zmianie edytowanego ogłoszenia.
-    const formKey = editing ? `edit-${editing.id}` : 'new';
+    const [error, setError] = useState('');
+    const selectedPages = editing ? parseList(editing.pages) : [];
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         const payload = {
             title: values.get('title'),
             message: values.get('message'),
@@ -112,54 +113,13 @@ export function AnnouncementsView({ serverStatus = false }: { serverStatus?: boo
             json: payload
         });
         setBusy(false);
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            setEditing(null);
-            form.reset();
-            void reload();
-            notifyPanelChanged();
-        }
+        if (result.ok) onDone(result.data.message || 'Zapisano.');
+        else setError(result.data.message || 'Nie udało się zapisać ogłoszenia.');
     }
-
-    function edit(item: Announcement) {
-        setEditing(item);
-        window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
-    }
-
-    async function toggle(item: Announcement) {
-        const result = await api(`/api/admin/announcements/${item.id}/toggle`, { method: 'PATCH', loginPath: LOGIN });
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            void reload();
-            notifyPanelChanged();
-        }
-    }
-
-    async function remove(item: Announcement) {
-        const ok = await confirm({ title: item.title ? `Usunąć „${item.title}”?` : 'Usunąć ogłoszenie bez tytułu?', confirmLabel: 'Usuń ogłoszenie', danger: true });
-        if (!ok) return;
-        const result = await api(`/api/admin/announcements/${item.id}`, { method: 'DELETE', loginPath: LOGIN });
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            if (editing?.id === item.id) setEditing(null);
-            void reload();
-            notifyPanelChanged();
-        }
-    }
-
-    const selectedPages = editing ? parseList(editing.pages) : [];
-    const announcements = data?.announcements.filter(item => serverStatus ? item.display_type === 'status' : item.display_type !== 'status') ?? [];
 
     return (
-        <>
-            <PanelHeader
-                title={serverStatus ? 'Ogłoszenia serwerów' : 'Ogłoszenia'}
-                description={serverStatus ? 'Komunikaty na /status, pod nagłówkiem stanu usług i nad listą serwerów. Ustaw treść, kolor, serwery i termin wyświetlania. Dodanie, edycja i wyłączenie trafiają też do API Status.' : 'Komunikat na wybranych podstronach: jako pasek nad treścią albo okienko, które odwiedzający zamyka jednym kliknięciem.'}
-                actions={<RefreshButton onClick={reload} loading={loading} />}
-            />
-
-            <form key={formKey} ref={formRef} className={ui.block} onSubmit={submit}>
-                <h2 className={ui.blockTitle}>{editing ? `Edycja: ${editing.title || 'ogłoszenie bez tytułu'}` : 'Nowe ogłoszenie'}</h2>
+        <Modal title={editing ? `Edytuj: ${editing.title || 'ogłoszenie bez tytułu'}` : 'Nowe ogłoszenie'} wide onClose={onClose}>
+            <form className={ui.form} onSubmit={submit}>
                 <div className={ui.grid2}>
                     <div className="field">
                         <label htmlFor="ann-title">Tytuł{serverStatus ? ' (opcjonalnie)' : ''}</label>
@@ -225,18 +185,52 @@ export function AnnouncementsView({ serverStatus = false }: { serverStatus?: boo
                     <input type="checkbox" name="is_active" defaultChecked={editing ? !!editing.is_active : true} /> Włączone
                 </label>
                 <p className="hint">Puste „od” oznacza od razu, puste „do” — bez terminu końca. Daty według czasu lokalnego serwera. Ogłoszenie widać tylko wtedy, gdy jest włączone i mieści się w zakresie dat.</p>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Icon name={editing ? 'check' : 'plus'} size={20} />
-                        {busy ? 'Zapisywanie...' : editing ? 'Zapisz zmiany' : 'Dodaj ogłoszenie'}
-                    </button>
-                    {editing && (
-                        <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>
-                            Anuluj edycję
-                        </button>
-                    )}
-                </div>
+                <FormEnd busy={busy} error={error} icon={editing ? 'check' : 'plus'} label={editing ? 'Zapisz zmiany' : 'Dodaj ogłoszenie'} />
             </form>
+        </Modal>
+    );
+}
+
+export function AnnouncementsView({ serverStatus = false }: { serverStatus?: boolean }) {
+    const { data, error, loading, reload } = useResource<{ announcements: Announcement[] }>('/api/admin/announcements', LOGIN);
+    const { toast, confirm } = useFeedback();
+    /** null = okno zamknięte. */
+    const [open, setOpen] = useState<Announcement | 'new' | null>(null);
+
+    async function toggle(item: Announcement) {
+        const result = await api(`/api/admin/announcements/${item.id}/toggle`, { method: 'PATCH', loginPath: LOGIN });
+        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
+        if (result.ok) {
+            void reload();
+            notifyPanelChanged();
+        }
+    }
+
+    async function remove(item: Announcement) {
+        const ok = await confirm({ title: item.title ? `Usunąć „${item.title}”?` : 'Usunąć ogłoszenie bez tytułu?', confirmLabel: 'Usuń ogłoszenie', danger: true });
+        if (!ok) return;
+        const result = await api(`/api/admin/announcements/${item.id}`, { method: 'DELETE', loginPath: LOGIN });
+        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
+        if (result.ok) {
+            void reload();
+            notifyPanelChanged();
+        }
+    }
+
+    const announcements = data?.announcements.filter(item => serverStatus ? item.display_type === 'status' : item.display_type !== 'status') ?? [];
+
+    return (
+        <>
+            <PanelHeader
+                title={serverStatus ? 'Ogłoszenia serwerów' : 'Ogłoszenia'}
+                description={serverStatus ? 'Komunikaty na /status, pod nagłówkiem stanu usług i nad listą serwerów. Ustaw treść, kolor, serwery i termin wyświetlania. Dodanie, edycja i wyłączenie trafiają też do API Status.' : 'Komunikat na wybranych podstronach: jako pasek nad treścią albo okienko, które odwiedzający zamyka jednym kliknięciem.'}
+                actions={
+                    <>
+                        <AddButton onClick={() => setOpen('new')}>Nowe ogłoszenie</AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
+            />
 
             {error && <LoadError message={error} onRetry={reload} />}
 
@@ -276,7 +270,7 @@ export function AnnouncementsView({ serverStatus = false }: { serverStatus?: boo
                                         {item.ends_at && <span>do {formatFullDate(item.ends_at)}</span>}
                                     </p>
                                     <div className={ui.actions}>
-                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => edit(item)}>
+                                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(item)}>
                                             <Icon name="pencil" size={16} />
                                             Edytuj
                                         </button>
@@ -293,6 +287,20 @@ export function AnnouncementsView({ serverStatus = false }: { serverStatus?: boo
                         })}
                     </ul>
                 ))}
+
+            {open && (
+                <AnnouncementDialog
+                    editing={open === 'new' ? null : open}
+                    serverStatus={serverStatus}
+                    onClose={() => setOpen(null)}
+                    onDone={message => {
+                        setOpen(null);
+                        toast(message);
+                        void reload();
+                        notifyPanelChanged();
+                    }}
+                />
+            )}
         </>
     );
 }

@@ -32,7 +32,7 @@ const TILES: { key: Filter; label: string; icon: IconName }[] = [
 function matches(domain: Domain, filter: Filter, today: string): boolean {
     if (filter === 'all') return true;
     if (filter === 'due') return paymentState(domain.paid_until, domain.expires_on) === 'due';
-    const state = domainState(domain.deadline, today);
+    const state = domainState(domain.expires_on, today);
     return filter === 'soon' ? state === 'soon' || state === 'urgent' : state === filter;
 }
 
@@ -91,7 +91,7 @@ function Contacts({ domain, today }: { domain: Domain; today: string }) {
 
 /** Wielka liczba dni z lewej strony karty. */
 function Countdown({ domain, today }: { domain: Domain; today: string }) {
-    if (!domain.deadline) {
+    if (!domain.expires_on) {
         return (
             <p className={styles.count}>
                 <strong>?</strong>
@@ -99,20 +99,17 @@ function Countdown({ domain, today }: { domain: Domain; today: string }) {
             </p>
         );
     }
-    const days = daysBetween(today, domain.deadline);
+    const days = daysBetween(today, domain.expires_on);
     return (
         <p className={styles.count}>
-            <span className="sr-only">
-                {domain.behind && 'w rejestrze '}
-                {expiryText(days)}
-            </span>
+            <span className="sr-only">{expiryText(days)}</span>
             <strong aria-hidden="true">{days === 0 ? 'Dziś' : Math.abs(days)}</strong>
-            <span aria-hidden="true">{days === 0 ? 'wygasa' : `${Math.abs(days) === 1 ? 'dzień' : 'dni'}${days < 0 ? ' po terminie' : ''}`}{domain.behind && ' w rejestrze'}</span>
+            <span aria-hidden="true">{days === 0 ? 'wygasa' : `${Math.abs(days) === 1 ? 'dzień' : 'dni'}${days < 0 ? ' po terminie' : ''}`}</span>
         </p>
     );
 }
 
-function RegistryNote({ domain, onUse, onIgnore }: { domain: Domain; onUse: () => void; onIgnore: () => void }) {
+function RegistryNote({ domain, onUse }: { domain: Domain; onUse: () => void }) {
     const { registry_expires_on: registry, expires_on: expires, check_error: error, check_status: status } = domain;
     const ahead = registry && expires ? daysBetween(expires, registry) : 0;
     return (
@@ -123,15 +120,10 @@ function RegistryNote({ domain, onUse, onIgnore }: { domain: Domain; onUse: () =
                     <span>{status === 'no-date' && expires ? 'Rejestr nie podaje daty tej domeny, więc pilnuję tej wpisanej.' : error}</span>
                 </p>
             )}
-            {registry && domain.behind && (
-                <p className={styles.note}>
+            {registry && domain.whois_enabled && ahead < -2 && (
+                <p className={styles.note} data-quiet>
                     <Icon name="globe" size={16} />
-                    <span>
-                        W panelu jest już przedłużona, ale w rejestrze kończy się {formatDay(registry)}. Przedłuż ją u rejestratora{domain.registrar && ` (${domain.registrar})`}, a panel sam to zauważy.{' '}
-                        <button type="button" className={ui.linkButton} onClick={onIgnore}>
-                            Licz tylko datę z panelu
-                        </button>
-                    </span>
+                    <span>W rejestrze jeszcze {formatDay(registry)}. Liczy się późniejsza data, ta z panelu.</span>
                 </p>
             )}
             {registry && ahead > 2 && (
@@ -149,7 +141,7 @@ function RegistryNote({ domain, onUse, onIgnore }: { domain: Domain; onUse: () =
     );
 }
 
-function DomainCard({ domain, siblings, today, index, checking, onOpen, onCheck, onUseRegistry, onIgnoreRegistry, onRemove, onShowClient }: {
+function DomainCard({ domain, siblings, today, index, checking, onOpen, onCheck, onUseRegistry, onUndo, onRemove, onShowClient }: {
     domain: Domain;
     /** Inne domeny tego samego klienta. */
     siblings: string[];
@@ -159,14 +151,14 @@ function DomainCard({ domain, siblings, today, index, checking, onOpen, onCheck,
     onOpen: (open: Open) => void;
     onCheck: () => void;
     onUseRegistry: () => void;
-    onIgnoreRegistry: () => void;
+    onUndo: () => void;
     onRemove: () => void;
     onShowClient: () => void;
 }) {
-    const state = domainState(domain.deadline, today);
+    const state = domainState(domain.expires_on, today);
     const payment = paymentState(domain.paid_until, domain.expires_on);
     // Ile zostało z roku: przynajmniej kreska, a po terminie cały pasek.
-    const barWidth = !domain.deadline ? 0 : state === 'expired' ? 100 : Math.min(100, Math.max(2, (daysBetween(today, domain.deadline) / 365) * 100));
+    const barWidth = !domain.expires_on ? 0 : state === 'expired' ? 100 : Math.min(100, Math.max(2, (daysBetween(today, domain.expires_on) / 365) * 100));
     return (
         <li className={styles.card} data-state={state} style={{ '--i': index } as CSSProperties}>
             <Countdown domain={domain} today={today} />
@@ -218,7 +210,18 @@ function DomainCard({ domain, siblings, today, index, checking, onOpen, onCheck,
                     {payment === 'paid' && <Tag tone="strong">Opłacone do {formatDay(domain.paid_until!)}</Tag>}
                 </div>
 
-                <RegistryNote domain={domain} onUse={onUseRegistry} onIgnore={onIgnoreRegistry} />
+                {domain.undo && (
+                    <p className={styles.note} data-quiet>
+                        <Icon name="calendar" size={16} />
+                        <span>
+                            Zmieniono termin ręcznie, wcześniej {domain.undo.expires_on ? formatDay(domain.undo.expires_on) : 'bez daty'}.{' '}
+                            <button type="button" className={ui.linkButton} onClick={onUndo}>
+                                Cofnij
+                            </button>
+                        </span>
+                    </p>
+                )}
+                <RegistryNote domain={domain} onUse={onUseRegistry} />
                 <Contacts domain={domain} today={today} />
                 {domain.note && <p className={ui.itemBody}>{domain.note}</p>}
 
@@ -312,6 +315,16 @@ export function DomainsView() {
         const result = await api(`${API}/${domain.id}${path}`, { method: 'POST', loginPath: LOGIN, json });
         toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
         await changed();
+    }
+
+    async function undo(domain: Domain) {
+        if (!domain.undo) return;
+        const ok = await confirm({
+            title: `Cofnąć przedłużenie ${domain.name}?`,
+            body: `${domain.undo.expires_on ? `Termin wróci do ${formatDay(domain.undo.expires_on)}.` : 'Domena znowu będzie bez daty.'}${domain.undo.payment ? ' Wpłata zapisana przy tym przedłużeniu zniknie.' : ''}`,
+            confirmLabel: 'Cofnij przedłużenie'
+        });
+        if (ok) await act(domain, '/undo', {});
     }
 
     async function remove(domain: Domain) {
@@ -438,7 +451,7 @@ export function DomainsView() {
                                     onOpen={setOpen}
                                     onCheck={() => void check([domain.id])}
                                     onUseRegistry={() => void act(domain, '/extend', { registry: true })}
-                                    onIgnoreRegistry={() => void act(domain, '/whois', { enabled: false })}
+                                    onUndo={() => void undo(domain)}
                                     onRemove={() => void remove(domain)}
                                     onShowClient={() => {
                                         show('all');

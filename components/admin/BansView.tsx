@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { formatDate, formatExpiry, isExpired } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { includesAny, useFilteredList, useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
 import { BAN_DURATIONS } from './BanDialog';
 
 interface Ban {
@@ -21,36 +21,67 @@ interface Ban {
 
 const LOGIN = '/admin/logowanie';
 
+function NewBanDialog({ onDone, onClose }: { onDone: (message: string) => void; onClose: () => void }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
+    async function create(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        setBusy(true);
+        const result = await api('/api/admin/ban-ip', {
+            method: 'POST',
+            loginPath: LOGIN,
+            json: { ipAddress: String(values.get('ip') || '').trim(), reason: values.get('reason'), scope: values.get('scope'), days: Number(values.get('days') || 0) }
+        });
+        setBusy(false);
+        if (result.ok) onDone(result.data.message || 'Zablokowano.');
+        else setError(result.data.message || 'Nie udało się zablokować.');
+    }
+
+    return (
+        <Modal title="Zablokuj adres" onClose={onClose}>
+            <form className={ui.form} onSubmit={create}>
+                <div className="field">
+                    <label htmlFor="ban-ip">Adres IP</label>
+                    <input id="ban-ip" name="ip" className="input" required autoComplete="off" spellCheck={false} placeholder="np. 203.0.113.7" />
+                </div>
+                <div className="field">
+                    <label htmlFor="ban-reason-new">Powód</label>
+                    <input id="ban-reason-new" name="reason" className="input" defaultValue="Spam/Abuse" maxLength={255} />
+                </div>
+                <div className="field">
+                    <label htmlFor="ban-days-new">Na jak długo</label>
+                    <select id="ban-days-new" name="days" className="select" defaultValue="0">
+                        {BAN_DURATIONS.map(option => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <fieldset className={ui.fieldset}>
+                    <legend>Zakres</legend>
+                    <div className={ui.options}>
+                        <label className="check">
+                            <input type="radio" name="scope" value="form" defaultChecked /> Tylko formularz
+                        </label>
+                        <label className="check">
+                            <input type="radio" name="scope" value="site" /> Cała strona
+                        </label>
+                    </div>
+                </fieldset>
+                <FormEnd busy={busy} error={error} icon="ban" label="Zablokuj" busyLabel="Blokowanie..." danger />
+            </form>
+        </Modal>
+    );
+}
+
 export function BansView() {
     const { data, error, loading, reload } = useResource<{ bannedIPs: Ban[] }>('/api/admin/banned-ips', LOGIN);
     const list = useFilteredList(data?.bannedIPs ?? [], (b, q) => includesAny(q, b.ip_address, b.reason));
     const { toast, confirm } = useFeedback();
-    const [busy, setBusy] = useState(false);
-
-    async function ban(payload: { ipAddress: string; reason: string; scope: string; days: number }) {
-        const result = await api('/api/admin/ban-ip', { method: 'POST', loginPath: LOGIN, json: payload });
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            void reload();
-            notifyPanelChanged();
-        }
-        return result.ok;
-    }
-
-    async function create(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
-        setBusy(true);
-        const ok = await ban({
-            ipAddress: String(values.get('ip') || '').trim(),
-            reason: String(values.get('reason') || ''),
-            scope: String(values.get('scope') || 'form'),
-            days: Number(values.get('days') || 0)
-        });
-        setBusy(false);
-        if (ok) form.reset();
-    }
+    const [adding, setAdding] = useState(false);
 
     async function extend(entry: Ban) {
         const ok = await confirm({
@@ -65,7 +96,16 @@ export function BansView() {
             const ms = new Date(entry.expires_at).getTime() - Date.now();
             days = ms > 0 ? Math.max(1, Math.ceil(ms / 86400000)) : 0;
         }
-        await ban({ ipAddress: entry.ip_address, reason: entry.reason || 'Spam/Abuse', scope: 'site', days });
+        const result = await api('/api/admin/ban-ip', {
+            method: 'POST',
+            loginPath: LOGIN,
+            json: { ipAddress: entry.ip_address, reason: entry.reason || 'Spam/Abuse', scope: 'site', days }
+        });
+        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
+        if (result.ok) {
+            void reload();
+            notifyPanelChanged();
+        }
     }
 
     async function unban(entry: Ban) {
@@ -84,49 +124,15 @@ export function BansView() {
             <PanelHeader
                 title="Blokady IP"
                 description="Blokada formularza zatrzymuje tylko wiadomości. Blokada całej strony pokazuje adresowi stronę „Dostęp zablokowany” zamiast treści."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton icon="ban" onClick={() => setAdding(true)}>
+                            Zablokuj adres
+                        </AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
-
-            <form className={ui.block} onSubmit={create}>
-                <h2 className={ui.blockTitle}>Zablokuj adres</h2>
-                <div className={ui.grid3}>
-                    <div className="field">
-                        <label htmlFor="ban-ip">Adres IP</label>
-                        <input id="ban-ip" name="ip" className="input" required autoComplete="off" spellCheck={false} placeholder="np. 203.0.113.7" />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="ban-reason-new">Powód</label>
-                        <input id="ban-reason-new" name="reason" className="input" defaultValue="Spam/Abuse" maxLength={255} />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="ban-days-new">Na jak długo</label>
-                        <select id="ban-days-new" name="days" className="select" defaultValue="0">
-                            {BAN_DURATIONS.map(option => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-                <fieldset className={ui.fieldset}>
-                    <legend>Zakres</legend>
-                    <div className={ui.options}>
-                        <label className="check">
-                            <input type="radio" name="scope" value="form" defaultChecked /> Tylko formularz
-                        </label>
-                        <label className="check">
-                            <input type="radio" name="scope" value="site" /> Cała strona
-                        </label>
-                    </div>
-                </fieldset>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-danger" disabled={busy}>
-                        <Icon name="ban" size={20} />
-                        {busy ? 'Blokowanie...' : 'Zablokuj'}
-                    </button>
-                </div>
-            </form>
 
             {error && <LoadError message={error} onRetry={reload} />}
 
@@ -183,6 +189,18 @@ export function BansView() {
                     )}
                     <Pager page={list.page} pages={list.pages} total={list.total} onPage={list.setPage} />
                 </>
+            )}
+
+            {adding && (
+                <NewBanDialog
+                    onClose={() => setAdding(false)}
+                    onDone={message => {
+                        setAdding(false);
+                        toast(message);
+                        void reload();
+                        notifyPanelChanged();
+                    }}
+                />
             )}
         </>
     );

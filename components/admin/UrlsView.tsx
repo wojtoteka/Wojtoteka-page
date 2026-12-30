@@ -7,8 +7,9 @@ import { api } from '@/lib/client/api';
 import { formatDate, formatExpiry, isExpired, plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { includesAny, useFilteredList, useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
 
 interface ShortUrl {
     id: number;
@@ -29,18 +30,13 @@ export const EXPIRY_OPTIONS = [
     { value: '720', label: 'Za 30 dni' }
 ];
 
-export function UrlsView() {
-    const { data, error, loading, reload } = useResource<{ urls: ShortUrl[] }>('/api/admin/urls', LOGIN);
-    const list = useFilteredList(data?.urls ?? [], (u, q) => includesAny(q, u.original_url, u.code));
-    const { toast, confirm } = useFeedback();
+function UrlDialog({ onDone, onClose }: { onDone: (code: string) => void; onClose: () => void }) {
     const [busy, setBusy] = useState(false);
-    const [created, setCreated] = useState('');
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const [error, setError] = useState('');
 
     async function create(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         setBusy(true);
         const result = await api<{ code: string }>('/api/admin/urls', {
             method: 'POST',
@@ -48,15 +44,40 @@ export function UrlsView() {
             json: { original_url: values.get('url'), expires_hours: values.get('expires') || null }
         });
         setBusy(false);
-        if (!result.ok) {
-            toast(result.data.message || 'Nie udało się skrócić linku.', 'error');
-            return;
-        }
-        form.reset();
-        setCreated(`${origin}/url/${result.data.code}`);
-        void reload();
-        notifyPanelChanged();
+        if (result.ok) onDone(result.data.code);
+        else setError(result.data.message || 'Nie udało się skrócić linku.');
     }
+
+    return (
+        <Modal title="Nowy krótki link" onClose={onClose}>
+            <form className={ui.form} onSubmit={create}>
+                <div className="field">
+                    <label htmlFor="url-target">Adres docelowy</label>
+                    <input id="url-target" name="url" type="url" className="input" required maxLength={2048} placeholder="https://" />
+                </div>
+                <div className="field">
+                    <label htmlFor="url-expires">Wygasa</label>
+                    <select id="url-expires" name="expires" className="select" defaultValue="">
+                        {EXPIRY_OPTIONS.map(option => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <FormEnd busy={busy} error={error} icon="link" label="Skróć" busyLabel="Skracanie..." />
+            </form>
+        </Modal>
+    );
+}
+
+export function UrlsView() {
+    const { data, error, loading, reload } = useResource<{ urls: ShortUrl[] }>('/api/admin/urls', LOGIN);
+    const list = useFilteredList(data?.urls ?? [], (u, q) => includesAny(q, u.original_url, u.code));
+    const { toast, confirm } = useFeedback();
+    const [adding, setAdding] = useState(false);
+    const [created, setCreated] = useState('');
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
     async function remove(url: ShortUrl) {
         const ok = await confirm({
@@ -79,40 +100,24 @@ export function UrlsView() {
             <PanelHeader
                 title="Krótkie linki"
                 description="Wszystkie skrócone adresy: Twoje i te z publicznego skracacza. Link z panelu omija limit 20 na godzinę."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton onClick={() => setAdding(true)}>Skróć link</AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
 
-            <form className={ui.block} onSubmit={create}>
-                <h2 className={ui.blockTitle}>Skróć link</h2>
-                <div className={ui.grid3}>
-                    <div className={`field ${ui.span2}`}>
-                        <label htmlFor="url-target">Adres docelowy</label>
-                        <input id="url-target" name="url" type="url" className="input" required maxLength={2048} placeholder="https://" />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="url-expires">Wygasa</label>
-                        <select id="url-expires" name="expires" className="select" defaultValue="">
-                            {EXPIRY_OPTIONS.map(option => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Icon name="link" size={20} />
-                        {busy ? 'Skracanie...' : 'Skróć'}
-                    </button>
-                </div>
-                {created && (
+            {created && (
+                <div className={`notice ${ui.created}`} role="status">
+                    <p>Krótki link jest gotowy:</p>
                     <div className={ui.keyValue}>
                         <code>{created}</code>
                         <CopyButton text={created} />
                     </div>
-                )}
-            </form>
+                </div>
+            )}
+
 
             {error && <LoadError message={error} onRetry={reload} />}
 
@@ -162,6 +167,17 @@ export function UrlsView() {
                     )}
                     <Pager page={list.page} pages={list.pages} total={list.total} onPage={list.setPage} />
                 </>
+            )}
+            {adding && (
+                <UrlDialog
+                    onClose={() => setAdding(false)}
+                    onDone={code => {
+                        setAdding(false);
+                        setCreated(`${origin}/url/${code}`);
+                        void reload();
+                        notifyPanelChanged();
+                    }}
+                />
             )}
         </>
     );

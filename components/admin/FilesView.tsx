@@ -7,8 +7,9 @@ import { api, uploadWithProgress } from '@/lib/client/api';
 import { formatDate, formatExpiry, formatFileSize, isExpired, plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { includesAny, useFilteredList, useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, Tag, ui } from '@/components/panel/ui';
 import { EXPIRY_OPTIONS } from './UrlsView';
 import styles from './admin.module.css';
 
@@ -27,44 +28,84 @@ interface SharedFile {
 const LOGIN = '/admin/logowanie';
 const MAX_BYTES = 100 * 1024 * 1024;
 
-export function FilesView() {
-    const { data, error, loading, reload } = useResource<{ files: SharedFile[] }>('/api/admin/files', LOGIN);
-    const list = useFilteredList(data?.files ?? [], (f, q) => includesAny(q, f.original_name, f.mime_type, f.code));
-    const { toast, confirm } = useFeedback();
+function UploadDialog({ onDone, onClose }: { onDone: (code: string) => void; onClose: () => void }) {
     const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
-    const [created, setCreated] = useState('');
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const [error, setError] = useState('');
 
     async function upload(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         const file = values.get('file');
         if (!(file instanceof File) || !file.size) {
-            toast('Wybierz plik do przesłania.', 'error');
+            setError('Wybierz plik do przesłania.');
             return;
         }
         if (file.size > MAX_BYTES) {
-            toast(`Plik ma ${formatFileSize(file.size)}, a limit to 100 MB.`, 'error');
+            setError(`Plik ma ${formatFileSize(file.size)}, a limit to 100 MB.`);
             return;
         }
         if (!values.get('expires_hours')) values.delete('expires_hours');
 
+        setError('');
         setProgress({ loaded: 0, total: file.size });
         const result = await uploadWithProgress('/api/admin/files', values, (loaded, total) => setProgress({ loaded, total }));
         setProgress(null);
 
-        if (!result.ok) {
-            toast(String(result.data.message || 'Nie udało się przesłać pliku.'), 'error');
-            if (result.status === 401) window.location.assign(`${LOGIN}?wygasla=1`);
-            return;
-        }
-        form.reset();
-        setCreated(`${origin}/file/${String(result.data.code)}`);
-        toast('Plik przesłany.');
-        void reload();
-        notifyPanelChanged();
+        if (result.ok) onDone(String(result.data.code));
+        else if (result.status === 401) window.location.assign(`${LOGIN}?wygasla=1`);
+        else setError(String(result.data.message || 'Nie udało się przesłać pliku.'));
     }
+
+    return (
+        <Modal title="Prześlij plik" busy={progress !== null} onClose={onClose}>
+            <form className={ui.form} onSubmit={upload}>
+                <div className="field">
+                    <label htmlFor="file-input">Plik (do 100 MB)</label>
+                    <input id="file-input" name="file" type="file" className="input" required />
+                </div>
+                <div className="field">
+                    <label htmlFor="file-expires">Wygasa</label>
+                    <select id="file-expires" name="expires_hours" className="select" defaultValue="">
+                        {EXPIRY_OPTIONS.map(option => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div className="field">
+                    <label htmlFor="file-mode">Co robi link</label>
+                    <select id="file-mode" name="preview_enabled" className="select" defaultValue="0">
+                        <option value="0">Pobiera plik</option>
+                        <option value="1">Otwiera podgląd</option>
+                    </select>
+                </div>
+                <p className="hint">
+                    Podgląd działa dla tekstu, kodu, PDF, obrazów, audio i wideo. Dopisanie ?download=1 do linku zawsze wymusza pobranie.
+                </p>
+                {progress && (
+                    <div>
+                        <div className={styles.progress} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress.loaded / progress.total) * 100)}>
+                            <div className={styles.progressBar} style={{ width: `${(progress.loaded / progress.total) * 100}%` }} />
+                        </div>
+                        <p className="hint">
+                            {formatFileSize(progress.loaded)} z {formatFileSize(progress.total)}
+                        </p>
+                    </div>
+                )}
+                <FormEnd busy={progress !== null} error={error} icon="upload" label="Prześlij" busyLabel="Przesyłanie..." />
+            </form>
+        </Modal>
+    );
+}
+
+export function FilesView() {
+    const { data, error, loading, reload } = useResource<{ files: SharedFile[] }>('/api/admin/files', LOGIN);
+    const list = useFilteredList(data?.files ?? [], (f, q) => includesAny(q, f.original_name, f.mime_type, f.code));
+    const { toast, confirm } = useFeedback();
+    const [adding, setAdding] = useState(false);
+    const [created, setCreated] = useState('');
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
     async function remove(file: SharedFile) {
         const ok = await confirm({
@@ -87,60 +128,25 @@ export function FilesView() {
             <PanelHeader
                 title="Pliki"
                 description="Udostępnianie plików pod adresem /file/kod. Link może pobierać plik albo otwierać podgląd w przeglądarce."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton icon="upload" onClick={() => setAdding(true)}>
+                            Prześlij plik
+                        </AddButton>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
 
-            <form className={ui.block} onSubmit={upload}>
-                <h2 className={ui.blockTitle}>Prześlij plik</h2>
-                <div className={ui.grid3}>
-                    <div className="field">
-                        <label htmlFor="file-input">Plik (do 100 MB)</label>
-                        <input id="file-input" name="file" type="file" className="input" required />
-                    </div>
-                    <div className="field">
-                        <label htmlFor="file-expires">Wygasa</label>
-                        <select id="file-expires" name="expires_hours" className="select" defaultValue="">
-                            {EXPIRY_OPTIONS.map(option => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="field">
-                        <label htmlFor="file-mode">Co robi link</label>
-                        <select id="file-mode" name="preview_enabled" className="select" defaultValue="0">
-                            <option value="0">Pobiera plik</option>
-                            <option value="1">Otwiera podgląd</option>
-                        </select>
-                    </div>
-                </div>
-                <p className="hint">
-                    Podgląd działa dla tekstu, kodu, PDF, obrazów, audio i wideo. Dopisanie ?download=1 do linku zawsze wymusza pobranie.
-                </p>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-primary" disabled={progress !== null}>
-                        <Icon name="upload" size={20} />
-                        {progress ? 'Przesyłanie...' : 'Prześlij'}
-                    </button>
-                </div>
-                {progress && (
-                    <div>
-                        <div className={styles.progress} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((progress.loaded / progress.total) * 100)}>
-                            <div className={styles.progressBar} style={{ width: `${(progress.loaded / progress.total) * 100}%` }} />
-                        </div>
-                        <p className="hint">
-                            {formatFileSize(progress.loaded)} z {formatFileSize(progress.total)}
-                        </p>
-                    </div>
-                )}
-                {created && (
+            {created && (
+                <div className={`notice ${ui.created}`} role="status">
+                    <p>Plik jest gotowy pod adresem:</p>
                     <div className={ui.keyValue}>
                         <code>{created}</code>
                         <CopyButton text={created} />
                     </div>
-                )}
-            </form>
+                </div>
+            )}
 
             {error && <LoadError message={error} onRetry={reload} />}
 
@@ -194,6 +200,18 @@ export function FilesView() {
                     )}
                     <Pager page={list.page} pages={list.pages} total={list.total} onPage={list.setPage} />
                 </>
+            )}
+
+            {adding && (
+                <UploadDialog
+                    onClose={() => setAdding(false)}
+                    onDone={code => {
+                        setAdding(false);
+                        setCreated(`${origin}/file/${code}`);
+                        void reload();
+                        notifyPanelChanged();
+                    }}
+                />
             )}
         </>
     );

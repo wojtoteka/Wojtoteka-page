@@ -88,7 +88,7 @@ export default function Page() {
             <h2 id="s6">6. Odbiorcy danych</h2>
             <ul>
             <li><strong>NIE sprzedajemy</strong> ani nie wymieniamy Twoich danych</li>
-            <li><strong>Dostawca hostingu</strong> (Skillhost) - na jego serwerach działa bot, strona wojtoteka.ovh i wspólna baza danych. Ma dostęp do danych tylko w zakresie potrzebnym do utrzymania serwera</li>
+            <li><strong>Dostawca hostingu</strong> - na jego serwerach działa bot, strona wojtoteka.ovh i wspólna baza danych. Ma dostęp do danych tylko w zakresie potrzebnym do utrzymania serwera</li>
             <li><strong>Discord</strong> - komendy i odpowiedzi bota przechodzą przez Discorda, który przetwarza je zgodnie z własną <a href="https://discord.com/privacy" target="_blank" rel="noopener">polityką prywatności</a></li>
             <li><strong>top.gg</strong> - gdy głosujesz na bota, top.gg przekazuje nam Twoje Discord User ID, żeby przyznać nagrodę. Serwis działa według własnej polityki prywatności</li>
             <li><strong>Inni użytkownicy i odwiedzający stronę</strong> - część danych (nazwa, awatar, saldo, poziom, statystyki, duże wygrane) jest widoczna w tablicach wyników, profilach, ogłoszeniach na serwerach i w rankingu na stronie</li>

@@ -41,18 +41,16 @@ export interface DomainRecord {
     check_status: CheckStatus | null;
     check_error: string | null;
     checked_at: Date | null;
-    /** Termin, który naprawdę goni: zwykle expires_on, ale gdy rejestr ma wcześniejszą datę, to ona. */
-    deadline: string | null;
-    /** Panel ma już nowszą datę, a rejestr jeszcze nie: domenę trzeba przedłużyć u rejestratora. */
-    behind: boolean;
+    /** Ostatnie ręczne przedłużenie, które można jeszcze cofnąć: poprzedni termin i czy zapisano z nim wpłatę. */
+    undo: { expires_on: string | null; payment: boolean } | null;
     /** Najpóźniejszy dzień, do którego klient zapłacił. */
     paid_until: string | null;
     client: ClientFields;
 }
 
-type Row = Omit<DomainRecord, 'name' | 'price' | 'whois_enabled' | 'behind' | 'client'> & {
+type Row = Omit<DomainRecord, 'name' | 'price' | 'whois_enabled' | 'undo' | 'client'> & {
+    undo_state: string | null;
     price: string | null;
-    behind: number | null;
     whois_enabled: number;
     client_name: string;
     email: string;
@@ -64,34 +62,49 @@ type Row = Omit<DomainRecord, 'name' | 'price' | 'whois_enabled' | 'behind' | 'c
 
 // DATE jako tekst: sterownik zrobiłby z niego Date o północy w strefie serwera.
 const day = (column: string) => `DATE_FORMAT(d.${column}, '%Y-%m-%d') AS ${column}`;
-// „+1 rok” w panelu nie przedłuża domeny w rejestrze. Dopóki rejestr trzyma starszą datę, odliczanie
-// i przypomnienia idą za nim. Wynik sprawdzenia sprzed ponad 3 dni już się nie liczy.
-const BEHIND = `(d.whois_enabled = 1 AND d.registry_expires_on < DATE_SUB(d.expires_on, INTERVAL 2 DAY) AND d.checked_at > DATE_SUB(NOW(), INTERVAL 3 DAY))`;
-const DEADLINE = `IF(${BEHIND}, d.registry_expires_on, d.expires_on)`;
 const SELECT = `
     SELECT d.id, d.client_id, d.domain, d.service, d.price, d.note, ${day('expires_on')}, d.date_source, d.whois_enabled,
            ${day('registry_expires_on')}, d.registrar, d.check_status, d.check_error, d.checked_at,
-           DATE_FORMAT(${DEADLINE}, '%Y-%m-%d') AS deadline, ${BEHIND} AS behind,
-           ${day('reminded_for')}, d.reminded_days,
+           ${day('reminded_for')}, d.reminded_days, d.undo_state,
            (SELECT DATE_FORMAT(MAX(p.paid_until), '%Y-%m-%d') FROM domain_payments p WHERE p.domain_id = d.id) AS paid_until,
            c.name AS client_name, c.email, c.phone, c.channel
     FROM client_domains d JOIN domain_clients c ON c.id = d.client_id`;
 
+interface UndoState {
+    /** Data, którą ustawiło przedłużenie. Gdy termin jest już inny, nie ma czego cofać. */
+    to: string;
+    from: string | null;
+    source: 'manual' | 'whois';
+    payment: number | null;
+    at: number;
+}
+
+/** Tyle dni po przedłużeniu widać przycisk „Cofnij”. Później termin poprawia się w edycji. */
+const UNDO_MS = 7 * 24 * 60 * 60 * 1000;
+
+function undoState(row: Pick<Row, 'undo_state' | 'expires_on' | 'date_source'>): UndoState | null {
+    if (!row.undo_state) return null;
+    const undo = JSON.parse(row.undo_state) as UndoState;
+    // Rejestr potwierdził datę albo ktoś ją zmienił: cofnięcie popsułoby aktualny termin.
+    return undo.to === row.expires_on && row.date_source === 'manual' && Date.now() - undo.at < UNDO_MS ? undo : null;
+}
+
 function toRecord(row: Row): DomainRecord {
-    const { client_name, email, phone, channel, reminded_for: _for, reminded_days: _days, ...rest } = row;
+    const undo = undoState(row);
+    const { undo_state: _undo, client_name, email, phone, channel, reminded_for: _for, reminded_days: _days, ...rest } = row;
     return {
         ...rest,
         name: domainToUnicode(row.domain) || row.domain,
         price: row.price === null ? null : Number(row.price),
         whois_enabled: !!row.whois_enabled,
-        behind: !!row.behind,
+        undo: undo && { expires_on: undo.from, payment: undo.payment !== null },
         client: { name: client_name, email, phone, channel }
     };
 }
 
 /** Od najpilniejszej: wygasłe, potem kolejne terminy, na końcu domeny bez daty. */
 export async function listDomains(): Promise<DomainRecord[]> {
-    return (await select<Row>(`${SELECT} ORDER BY d.expires_on IS NULL, ${DEADLINE}, d.domain`)).map(toRecord);
+    return (await select<Row>(`${SELECT} ORDER BY d.expires_on IS NULL, d.expires_on, d.domain`)).map(toRecord);
 }
 
 export async function getDomain(id: number): Promise<DomainRecord | null> {
@@ -106,7 +119,7 @@ export async function listClients(): Promise<(ClientFields & { id: number })[]> 
 /** Liczniki do menu: wszystkie domeny i te, które kończą się w 30 dni albo już wygasły. */
 export async function domainCounts(soonDays: number): Promise<{ domains: number; domainsAlert: number }> {
     const row = await selectOne<{ total: number; alert: string | null }>(
-        `SELECT COUNT(*) AS total, SUM(${DEADLINE} <= DATE_ADD(?, INTERVAL ? DAY)) AS alert FROM client_domains d`,
+        `SELECT COUNT(*) AS total, SUM(d.expires_on <= DATE_ADD(?, INTERVAL ? DAY)) AS alert FROM client_domains d`,
         [warsawDay(), soonDays]
     );
     return { domains: Number(row?.total) || 0, domainsAlert: Number(row?.alert) || 0 };
@@ -244,10 +257,24 @@ export async function setExpiry(id: number, expiresOn: string, source: 'manual' 
     await logEvent(id, 'extend', message);
 }
 
-/** Włącza albo wyłącza pilnowanie jednej domeny w rejestrze. */
-export async function setWhois(id: number, enabled: boolean): Promise<void> {
-    await execute('UPDATE client_domains SET whois_enabled = ? WHERE id = ?', [enabled ? 1 : 0, id]);
-    await logEvent(id, 'edit', enabled ? 'Włączono sprawdzanie w rejestrze.' : 'Wyłączono sprawdzanie w rejestrze, liczy się data z panelu.');
+/** Zapamiętuje stan sprzed ręcznego przedłużenia razem z wpłatą, która przy nim powstała. */
+export async function rememberUndo(before: DomainRecord, to: string, payment: number | null): Promise<void> {
+    const undo: UndoState = { to, from: before.expires_on, source: before.date_source, payment, at: Date.now() };
+    await execute('UPDATE client_domains SET undo_state = ? WHERE id = ?', [JSON.stringify(undo), before.id]);
+}
+
+/** Cofa ostatnie ręczne przedłużenie: wraca poprzedni termin, a wpłata zapisana przy nim znika. */
+export async function undoExtend(id: number): Promise<boolean> {
+    const row = await selectOne<Row>(`${SELECT} WHERE d.id = ?`, [id]);
+    const undo = row && undoState(row);
+    if (!undo) return false;
+    await transaction(async run => {
+        await run('UPDATE client_domains SET expires_on = ?, date_source = ?, undo_state = NULL WHERE id = ?', [undo.from, undo.source, id]);
+        if (undo.payment !== null) await run('DELETE FROM domain_payments WHERE id = ? AND domain_id = ?', [undo.payment, id]);
+        const back = undo.from ? `termin znowu ${formatDay(undo.from)}` : 'domena znowu bez daty';
+        await run("INSERT INTO domain_events (domain_id, kind, message) VALUES (?, 'extend', ?)", [id, `Cofnięto przedłużenie, ${back}${undo.payment !== null ? ', wpłata usunięta' : ''}.`]);
+    });
+    return true;
 }
 
 /** Usuwa domenę z wpłatami i historią, a klienta tylko wtedy, gdy to była jego ostatnia domena. */
@@ -317,11 +344,27 @@ async function mailItems(due: { record: DomainRecord; expiresOn: string }[], tod
         registrar: record.registrar,
         expiresOn,
         today,
-        panelDate: record.behind ? record.expires_on : null,
-        fromRegistry: record.behind || record.date_source === 'whois',
+        fromRegistry: record.date_source === 'whois',
         paidUntil: record.paid_until,
         siblings: all.filter(d => d.client_id === record.client_id && d.id !== record.id).map(d => d.name)
     }));
+}
+
+/**
+ * Potwierdzenie na maila, że termin w panelu się zmienił: przez rejestr albo ręcznie.
+ * Gdy data została ta sama (rejestr tylko potwierdził wpisaną), nic nie wysyła.
+ */
+export async function mailDateChange(id: number, previous: string | null, by: 'registry' | 'panel'): Promise<void> {
+    const [record, settings] = await Promise.all([getDomain(id), getDomainSettings()]);
+    if (!record?.expires_on || !previous || record.expires_on === previous || !settings.renewalMail || !settings.recipient) return;
+    try {
+        const [item] = await mailItems([{ record, expiresOn: record.expires_on }], warsawDay());
+        await mailer.sendDomainMail(settings.recipient, domainUpdatedMail(item, previous, by));
+        await logEvent(id, 'mail', `Wysłano potwierdzenie nowej daty na ${settings.recipient}.`);
+    } catch (error) {
+        console.error('[DOMENY] Nie wysłano potwierdzenia nowej daty:', describeError(error));
+        await logEvent(id, 'mail', `Mail o nowej dacie nie wyszedł: ${describeError(error)}`);
+    }
 }
 
 /** Jedno zdanie o wyniku sprawdzenia: do powiadomienia w panelu i do historii. */
@@ -348,7 +391,7 @@ export interface CheckOutcome {
 }
 
 /** Pyta rejestr o domenę i zapisuje wynik. Następne sprawdzenie w tle najwcześniej za 24 godziny. */
-export async function checkDomain(id: number, { notify }: { notify: boolean }): Promise<CheckOutcome | null> {
+export async function checkDomain(id: number): Promise<CheckOutcome | null> {
     const asked = await getDomain(id);
     if (!asked) return null;
     const result = await lookupDomain(asked.domain);
@@ -365,8 +408,7 @@ export async function checkDomain(id: number, { notify }: { notify: boolean }): 
     );
     if (result.status !== 'ok' && result.status !== 'auto-renew') return { ok: false, message };
 
-    const today = warsawDay();
-    const decision = applyRegistry(record, result.expiresOn, today);
+    const decision = applyRegistry(record, result.expiresOn);
     await execute('UPDATE client_domains SET registry_expires_on = ?, expires_on = ?, date_source = ? WHERE id = ?', [
         result.expiresOn,
         decision.expires_on,
@@ -382,22 +424,8 @@ export async function checkDomain(id: number, { notify }: { notify: boolean }): 
     };
     await logEvent(id, 'whois', texts[decision.outcome]);
 
-    // Pierwsze sprawdzenie tylko uzupełnia dane, więc nie wysyła maila o „przedłużeniu”.
-    if (notify && decision.outcome !== 'first' && record.checked_at) {
-        const settings = await getDomainSettings();
-        if (settings.renewalMail && settings.recipient) {
-            const updated = { ...record, behind: false, date_source: decision.date_source, registrar: result.registrar ?? record.registrar };
-            const [item] = await mailItems([{ record: updated, expiresOn: decision.expires_on }], today);
-            const mail = domainUpdatedMail(item, { renewed: decision.outcome === 'renewed', previous: record.expires_on, registry: result.expiresOn });
-            try {
-                await mailer.sendDomainMail(settings.recipient, mail);
-                await logEvent(id, 'mail', `Wysłano informację o nowej dacie na ${settings.recipient}.`);
-            } catch (error) {
-                console.error('[DOMENY] Nie wysłano informacji o nowej dacie:', describeError(error));
-                await logEvent(id, 'mail', `Mail o nowej dacie nie wyszedł: ${describeError(error)}`);
-            }
-        }
-    }
+    // Pierwsze sprawdzenie tylko uzupełnia dane, więc nie wysyła maila o zmianie.
+    if (decision.outcome !== 'first' && record.checked_at) await mailDateChange(id, record.expires_on, 'registry');
     return { ok: true, message: texts[decision.outcome] };
 }
 
@@ -415,16 +443,16 @@ async function checkWaiting(): Promise<void> {
     );
     for (const [i, { id }] of waiting.entries()) {
         if (i) await new Promise(resolve => setTimeout(resolve, PAUSE_MS));
-        await checkDomain(id, { notify: true });
+        await checkDomain(id);
     }
 }
 
 /** Domeny, które doszły do nowego progu, a przypomnienie dla tej daty i progu jeszcze nie poszło. */
 async function dueReminders(thresholds: number[], today: string): Promise<{ record: DomainRecord; stage: number }[]> {
-    const rows = await select<Row>(`${SELECT} WHERE ${DEADLINE} <= DATE_ADD(?, INTERVAL ? DAY) ORDER BY ${DEADLINE}, d.domain`, [today, Math.max(...thresholds)]);
+    const rows = await select<Row>(`${SELECT} WHERE d.expires_on <= DATE_ADD(?, INTERVAL ? DAY) ORDER BY d.expires_on, d.domain`, [today, Math.max(...thresholds)]);
     return rows.flatMap(row => {
-        const stage = reminderStage(thresholds, daysBetween(today, row.deadline!));
-        const sent = row.reminded_for === row.deadline && row.reminded_days !== null && stage !== null && row.reminded_days <= stage;
+        const stage = reminderStage(thresholds, daysBetween(today, row.expires_on!));
+        const sent = row.reminded_for === row.expires_on && row.reminded_days !== null && stage !== null && row.reminded_days <= stage;
         return stage === null || sent ? [] : [{ record: toRecord(row), stage }];
     });
 }
@@ -441,13 +469,13 @@ async function sendReminders(settings: DomainSettings): Promise<void> {
     const stale = due.filter(({ record }) => settings.whois && record.whois_enabled && (!record.checked_at || Date.now() - record.checked_at.getTime() > 60 * 60 * 1000));
     for (const [i, { record }] of stale.entries()) {
         if (i) await new Promise(resolve => setTimeout(resolve, PAUSE_MS));
-        await checkDomain(record.id, { notify: true });
+        await checkDomain(record.id);
     }
     if (stale.length) due = await dueReminders(settings.thresholds, today);
 
     if (due.length) {
         try {
-            const items = await mailItems(due.map(({ record }) => ({ record, expiresOn: record.deadline! })), today);
+            const items = await mailItems(due.map(({ record }) => ({ record, expiresOn: record.expires_on! })), today);
             await mailer.sendDomainMail(settings.recipient, domainReminderMail(items));
         } catch (error) {
             const reason = describeError(error);
@@ -457,7 +485,7 @@ async function sendReminders(settings: DomainSettings): Promise<void> {
             return;
         }
         for (const { record, stage } of due) {
-            await execute('UPDATE client_domains SET reminded_for = ?, reminded_days = ? WHERE id = ?', [record.deadline, stage, record.id]);
+            await execute('UPDATE client_domains SET reminded_for = ?, reminded_days = ? WHERE id = ?', [record.expires_on, stage, record.id]);
             await logEvent(record.id, 'mail', `Wysłano przypomnienie na ${settings.recipient}.`);
         }
     }

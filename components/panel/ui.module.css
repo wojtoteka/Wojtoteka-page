@@ -96,6 +96,19 @@
     margin-bottom: 10px;
 }
 
+/* Formularz w oknie (Modal). */
+.form {
+    display: grid;
+    gap: 18px;
+}
+
+/* Wynik dodania, np. gotowy krótki link do skopiowania. */
+.created {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
 .formActions {
     display: flex;
     flex-wrap: wrap;

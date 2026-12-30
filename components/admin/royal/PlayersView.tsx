@@ -3,10 +3,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
-import { Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, ui } from '@/components/panel/ui';
+import { FormEnd, Modal } from '@/components/panel/Modal';
+import { AddButton, Empty, LoadError, Pager, PanelHeader, RefreshButton, SearchBox, ui } from '@/components/panel/ui';
 import { money, vipTier, type PlayerLike } from '@/lib/royal/meta';
 import { API, Flags, LOGIN, Player, rs, url, useBridge, when, type FlagRow } from './shared';
 
@@ -23,24 +25,25 @@ const QUICK = [
 ] as const;
 
 /** Najczęstsze akcje po samym ID, bez otwierania karty gracza. */
-function QuickActions({ onDone }: { onDone: () => void }) {
+function QuickActionDialog({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
     const { toast } = useFeedback();
-    const bridge = useBridge(onDone);
+    const bridge = useBridge();
+    const [error, setError] = useState('');
     const [op, setOp] = useState<(typeof QUICK)[number]['value']>('add');
     const [busy, setBusy] = useState(false);
     const field = QUICK.find(x => x.value === op)?.field;
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const v = new FormData(form);
+        const v = new FormData(event.currentTarget);
         const id = String(v.get('id') || '').trim();
         if (!/^\d{15,21}$/.test(id)) {
-            toast('Podaj ID Discorda gracza (15-21 cyfr).', 'error');
+            setError('Podaj ID Discorda gracza (15-21 cyfr).');
             return;
         }
         if (op === 'dm') {
-            if (await bridge.send({ action: 'dm', target: id, message: v.get('value') })) form.reset();
+            setError('');
+            if (await bridge.send({ action: 'dm', target: id, message: v.get('value') })) onDone();
             return;
         }
         const reason = String(v.get('reason') || '');
@@ -59,17 +62,17 @@ function QuickActions({ onDone }: { onDone: () => void }) {
         setBusy(true);
         const result = await api(`${API}/players/${id}${path}`, { method: 'POST', loginPath: LOGIN, json });
         setBusy(false);
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            onDone();
-            form.reset();
+        if (!result.ok) {
+            setError(result.data.message || 'Nie udało się wykonać akcji.');
+            return;
         }
+        toast(result.data.message || 'Gotowe.');
+        onDone();
     }
 
     return (
-        <form className={ui.block} onSubmit={submit}>
-            <h2 className={ui.blockTitle}>Szybka akcja</h2>
-            <div className={rs.inline}>
+        <Modal title="Szybka akcja" onClose={onClose}>
+            <form className={ui.form} onSubmit={submit}>
                 <div className="field">
                     <label htmlFor="qa-id">ID gracza</label>
                     <input id="qa-id" name="id" className="input" inputMode="numeric" required placeholder="np. 1328758394588500024" />
@@ -104,19 +107,18 @@ function QuickActions({ onDone }: { onDone: () => void }) {
                         <input id="qa-reason" name="reason" className="input" maxLength={500} />
                     </div>
                 )}
-                <button type="submit" className="btn btn-primary btn-sm" disabled={busy || bridge.busy}>
-                    {busy || bridge.busy ? 'Wykonywanie...' : 'Wykonaj'}
-                </button>
-            </div>
-        </form>
+                <FormEnd busy={busy || bridge.busy} error={error} icon="check" label="Wykonaj" busyLabel="Wykonywanie..." />
+            </form>
+        </Modal>
     );
 }
 
 /** Konto dla gracza, który jeszcze nie użył bota (np. nagroda z konkursu przed pierwszą grą). */
-function CreatePlayer() {
+function CreatePlayerDialog({ onClose }: { onClose: () => void }) {
     const router = useRouter();
     const { toast } = useFeedback();
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -124,14 +126,18 @@ function CreatePlayer() {
         setBusy(true);
         const result = await api<{ userId?: string }>(`${API}/players`, { method: 'POST', loginPath: LOGIN, json: { userId: v.get('id'), money: v.get('money') } });
         setBusy(false);
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok && result.data.userId) router.push(`/admin/royal/gracze/${result.data.userId}`);
+        if (!result.ok) {
+            setError(result.data.message || 'Nie udało się założyć konta.');
+            return;
+        }
+        toast(result.data.message || 'Gotowe.');
+        if (result.data.userId) router.push(`/admin/royal/gracze/${result.data.userId}`);
+        else onClose();
     }
 
     return (
-        <details className={ui.block}>
-            <summary className={ui.blockTitle}>Załóż konto graczowi</summary>
-            <form className={rs.inline} onSubmit={submit}>
+        <Modal title="Załóż konto graczowi" onClose={onClose}>
+            <form className={ui.form} onSubmit={submit}>
                 <div className="field">
                     <label htmlFor="cp-id">ID Discorda</label>
                     <input id="cp-id" name="id" className="input" inputMode="numeric" required />
@@ -140,12 +146,10 @@ function CreatePlayer() {
                     <label htmlFor="cp-money">Saldo startowe</label>
                     <input id="cp-money" name="money" className="input" type="number" min={0} defaultValue={5000} />
                 </div>
-                <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-                    Załóż konto
-                </button>
+                <p className="hint">Bot pobierze nick i awatar sam w ciągu kilku sekund.</p>
+                <FormEnd busy={busy} error={error} icon="user" label="Załóż konto" />
             </form>
-            <p className={rs.hint}>Bot pobierze nick i awatar sam w ciągu kilku sekund.</p>
-        </details>
+        </Modal>
     );
 }
 
@@ -165,6 +169,7 @@ const num = new Intl.NumberFormat('pl-PL');
 export function PlayersView() {
     const router = useRouter();
     const initial = useSearchParams().get('q') ?? '';
+    const [open, setOpen] = useState<'quick' | 'create' | null>(null);
     const [query, setQuery] = useState(initial);
     const [debounced, setDebounced] = useState(initial);
     const [filter, setFilter] = useState('');
@@ -210,11 +215,17 @@ export function PlayersView() {
             <PanelHeader
                 title="Gracze"
                 description="Wszystkie konta z bazy bota. Szukaj po ID Discorda, nicku albo kodzie polecającym. Kliknij gracza, żeby otworzyć kartę z akcjami."
-                actions={<RefreshButton onClick={reload} loading={loading} />}
+                actions={
+                    <>
+                        <AddButton onClick={() => setOpen('create')}>Załóż konto</AddButton>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('quick')}>
+                            <Icon name="settings" size={16} />
+                            Szybka akcja
+                        </button>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
             />
-
-            <QuickActions onDone={() => void reload()} />
-            <CreatePlayer />
 
             <div className={rs.filters}>
                 <SearchBox value={query} onChange={setQuery} label="ID, nick albo kod polecający" />
@@ -309,6 +320,17 @@ export function PlayersView() {
                     </div>
                 ))}
             {data && <Pager page={page} pages={pages} total={data.total} onPage={setPage} />}
+
+            {open === 'quick' && (
+                <QuickActionDialog
+                    onClose={() => setOpen(null)}
+                    onDone={() => {
+                        setOpen(null);
+                        void reload();
+                    }}
+                />
+            )}
+            {open === 'create' && <CreatePlayerDialog onClose={() => setOpen(null)} />}
         </>
     );
 }

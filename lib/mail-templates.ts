@@ -347,8 +347,6 @@ export interface DomainMailItem {
     /** Termin, o którym jest mail. */
     expiresOn: string;
     today: string;
-    /** Późniejsza data z panelu, której rejestr jeszcze nie potwierdza. */
-    panelDate: string | null;
     fromRegistry: boolean;
     paidUntil: string | null;
     /** Inne domeny tego samego klienta. */
@@ -373,7 +371,7 @@ function domainCard(item: DomainMailItem): string {
     const tone = TONES[state];
     const expired = state === 'expired';
     const filled = expired ? 100 : Math.min(100, Math.max(2, Math.round((days / 365) * 100)));
-    const links = contactLinks({ name: item.name, price: item.price, expires_on: item.panelDate ?? item.expiresOn, email: item.email, phone: item.phone }, item.today);
+    const links = contactLinks({ name: item.name, price: item.price, expires_on: item.expiresOn, email: item.email, phone: item.phone }, item.today);
     const rows: [string, string][] = [
         ['Klient', escapeHtml(item.client)],
         ['Usługa', escapeHtml(item.service)],
@@ -415,11 +413,6 @@ function domainCard(item: DomainMailItem): string {
             </tr>
             <tr>
                 <td colspan="2" style="padding: 14px 18px 12px;">
-                    ${
-                        item.panelDate
-                            ? `<p style="margin: 4px 0 14px; padding: 10px 14px; border-left: 3px solid ${C.ember}; background: ${C.card}; font-family: ${MONO}; font-size: 13px; line-height: 1.6; color: ${C.chalk};">W panelu masz już ${formatDay(item.panelDate)}, ale rejestr tego nie potwierdza. Przedłuż domenę u rejestratora.</p>`
-                            : ''
-                    }
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
                         ${rows
                             .filter(([, value]) => value)
@@ -463,30 +456,30 @@ export function domainReminderMail(items: DomainMailItem[]): MailTemplate {
     };
 }
 
-/** Rejestr pokazał nową datę: domena przedłużona albo termin się zmienił. */
-export function domainUpdatedMail(item: DomainMailItem, change: { renewed: boolean; previous: string | null; registry: string }): MailTemplate {
+/** Termin w panelu się zmienił: rejestr pokazał nową datę albo ktoś wpisał ją ręcznie. */
+export function domainUpdatedMail(item: DomainMailItem, previous: string, by: 'registry' | 'panel'): MailTemplate {
     const cell = (name: string, day: string, color: string) => `
         <td width="50%" valign="top" style="width: 50%; padding: 16px 18px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
             <p style="margin: 0 0 6px; font-family: ${MONO}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};">${name}</p>
             <p style="margin: 0; font-family: ${MONO}; font-size: 16px; font-weight: 700; line-height: 1.4; color: ${color};">${formatDay(day)}</p>
         </td>`;
-    const kept = item.expiresOn !== change.registry;
+    const later = item.expiresOn > previous;
     const name = `<b style="color: ${C.chalk};">${escapeHtml(item.name)}</b>`;
     return {
-        subject: change.renewed ? `${item.name} przedłużona do ${formatDay(change.registry)}` : `${item.name}: zmieniła się data wygaśnięcia`,
+        subject: later ? `${item.name} przedłużona do ${formatDay(item.expiresOn)}` : `${item.name}: nowy termin ${formatDay(item.expiresOn)}`,
         html: layout({
             tag: '[DOMENY]',
             kicker: 'Dane zaktualizowane',
-            title: change.renewed ? 'Domena przedłużona' : 'Nowa data',
-            preheader: escapeHtml(`${item.name}: ${formatDay(change.registry)}`),
+            title: later ? 'Domena przedłużona' : 'Nowy termin',
+            preheader: escapeHtml(`${item.name}: ${formatDay(previous)} → ${formatDay(item.expiresOn)}`),
             body: `
                 ${paragraph(
-                    !change.renewed
-                        ? `Rejestr pokazuje inną datę dla ${name} niż wcześniej. Panel przyjął nową.`
-                        : `Rejestr potwierdza przedłużenie ${name}. ${kept ? `W panelu masz wpisane ${formatDay(item.expiresOn)}, więc ta data zostaje bez zmian.` : 'Data w panelu jest już aktualna.'}`
+                    by === 'registry'
+                        ? `Rejestr domen podał nową datę dla ${name}, więc panel zmienił termin sam.`
+                        : `Termin ${name} został zmieniony ręcznie w panelu. Przypomnienia liczą się już od nowej daty.`
                 )}
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; margin: 0 0 24px;">
-                    <tr>${change.previous && change.previous !== change.registry ? cell('Było', change.previous, C.ash) : ''}${cell('W rejestrze', change.registry, TONES.ok)}</tr>
+                    <tr>${cell('Było', previous, C.ash)}${cell('Jest', item.expiresOn, TONES.ok)}</tr>
                 </table>
                 ${domainCard(item)}
                 ${button(DOMAINS_URL, 'Otwórz panel')}

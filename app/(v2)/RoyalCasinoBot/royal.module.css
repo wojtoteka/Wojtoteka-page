@@ -879,21 +879,3 @@
     gap: 12px 32px;
     color: var(--ash);
 }
-
-.host {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 0.8125rem;
-    color: var(--ash);
-    text-decoration: none;
-}
-
-.host:hover {
-    color: var(--chalk);
-}
-
-.host img {
-    height: 22px;
-    width: auto;
-}

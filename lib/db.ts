@@ -391,6 +391,11 @@ export async function initDatabase(): Promise<void> {
             INDEX idx_next_check_at (next_check_at)
         ) ${TABLE_OPTIONS}`);
 
+    // Stan sprzed ostatniego ręcznego przedłużenia (JSON), żeby dało się je cofnąć.
+    if (!(await columnExists('client_domains', 'undo_state'))) {
+        await execute('ALTER TABLE client_domains ADD COLUMN undo_state VARCHAR(255) NULL AFTER reminded_days');
+    }
+
     await execute(`
         CREATE TABLE IF NOT EXISTS domain_payments (
             id INT AUTO_INCREMENT PRIMARY KEY,

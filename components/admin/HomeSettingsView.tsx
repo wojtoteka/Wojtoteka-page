@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { BIO_ICON_CHOICES, Icon, resolveIcon, type IconName } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
+import { FormEnd, Modal } from '@/components/panel/Modal';
 import { notifyPanelChanged } from '@/components/panel/PanelShell';
-import { Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
+import { AddButton, Empty, LoadError, PanelHeader, RefreshButton, Tag, ui } from '@/components/panel/ui';
 import styles from './admin.module.css';
 
 interface BioLink {
@@ -23,51 +24,46 @@ interface BioLink {
 
 const LOGIN = '/admin/logowanie';
 
-function TaglineForm() {
-    const { data } = useResource<{ settings: Record<string, string> }>('/api/admin/site-settings', LOGIN);
-    const { toast } = useFeedback();
+function TaglineDialog({ onDone, onClose }: { onDone: (message: string) => void; onClose: () => void }) {
+    const { data, error: loadError, reload } = useResource<{ settings: Record<string, string> }>('/api/admin/site-settings', LOGIN);
     const [value, setValue] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
     const current = value ?? data?.settings.tagline ?? '';
 
     async function save(event: FormEvent) {
         event.preventDefault();
+        setBusy(true);
         const result = await api('/api/admin/site-settings', { method: 'PUT', loginPath: LOGIN, json: { tagline: current } });
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
+        setBusy(false);
+        if (result.ok) onDone(result.data.message || 'Zapisano.');
+        else setError(result.data.message || 'Nie udało się zapisać podpisu.');
     }
 
     return (
-        <form className={ui.block} onSubmit={save}>
-            <h2 className={ui.blockTitle}>Podpis pod nazwą</h2>
-            <div className="field">
-                <label htmlFor="tagline">Tekst pod „Wojtoteka” na stronie głównej</label>
-                <input id="tagline" className="input" maxLength={200} value={current} onChange={event => setValue(event.target.value)} />
-                <p className="hint">{current.length} z 200 znaków. Puste pole przywraca domyślny podpis.</p>
-            </div>
-            <div className={ui.formActions}>
-                <button type="submit" className="btn btn-primary">
-                    Zapisz podpis
-                </button>
-            </div>
-        </form>
+        <Modal title="Podpis pod nazwą" onClose={onClose}>
+            {loadError && <LoadError message={loadError} onRetry={reload} />}
+            <form className={ui.form} onSubmit={save}>
+                <div className="field">
+                    <label htmlFor="tagline">Tekst pod „Wojtoteka” na stronie głównej</label>
+                    <input id="tagline" className="input" maxLength={200} value={current} onChange={event => setValue(event.target.value)} disabled={!data} />
+                    <p className="hint">{current.length} z 200 znaków. Puste pole przywraca domyślny podpis.</p>
+                </div>
+                <FormEnd busy={busy} error={error} icon="check" label="Zapisz podpis" disabled={!data} />
+            </form>
+        </Modal>
     );
 }
 
-export function HomeSettingsView() {
-    const { data, error, loading, reload } = useResource<{ links: BioLink[] }>('/api/admin/bio-links', LOGIN);
-    const { toast, confirm } = useFeedback();
-    const [editing, setEditing] = useState<BioLink | null>(null);
-    const [icon, setIcon] = useState<IconName>('link');
+function LinkDialog({ editing, onDone, onClose }: { editing: BioLink | null; onDone: (message: string) => void; onClose: () => void }) {
+    const savedIcon = editing ? resolveIcon(editing.icon) : 'link';
+    const [icon, setIcon] = useState<IconName>(savedIcon);
     const [busy, setBusy] = useState(false);
-    const formRef = useRef<HTMLFormElement>(null);
-
-    useEffect(() => {
-        setIcon(editing ? resolveIcon(editing.icon) : 'link');
-    }, [editing]);
+    const [error, setError] = useState('');
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
+        const values = new FormData(event.currentTarget);
         setBusy(true);
         const result = await api(editing ? `/api/admin/bio-links/${editing.id}` : '/api/admin/bio-links', {
             method: editing ? 'PATCH' : 'POST',
@@ -82,64 +78,13 @@ export function HomeSettingsView() {
             }
         });
         setBusy(false);
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            setEditing(null);
-            form.reset();
-            setIcon('link');
-            void reload();
-            notifyPanelChanged();
-        }
-    }
-
-    async function run(link: BioLink, kind: 'toggle' | 'reset' | 'delete') {
-        if (kind === 'delete') {
-            const ok = await confirm({ title: `Usunąć link „${link.title}”?`, confirmLabel: 'Usuń link', danger: true });
-            if (!ok) return;
-        }
-        if (kind === 'reset') {
-            const ok = await confirm({ title: `Wyzerować licznik „${link.title}”?`, body: `Teraz: ${link.click_count}.`, confirmLabel: 'Wyzeruj' });
-            if (!ok) return;
-        }
-        const url =
-            kind === 'delete'
-                ? `/api/admin/bio-links/${link.id}`
-                : `/api/admin/bio-links/${link.id}/${kind === 'toggle' ? 'toggle' : 'reset-clicks'}`;
-        const method = kind === 'delete' ? 'DELETE' : kind === 'toggle' ? 'PATCH' : 'POST';
-        const result = await api(url, { method, loginPath: LOGIN });
-        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
-        if (result.ok) {
-            if (editing?.id === link.id) setEditing(null);
-            void reload();
-            notifyPanelChanged();
-        }
-    }
-
-    function edit(link: BioLink) {
-        setEditing(link);
-        window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+        if (result.ok) onDone(result.data.message || 'Zapisano.');
+        else setError(result.data.message || 'Nie udało się zapisać linku.');
     }
 
     return (
-        <>
-            <PanelHeader
-                title="Strona główna"
-                description="Podpis pod nazwą i lista dużych linków. Kolejność: mniejsza liczba jest wyżej."
-                actions={
-                    <>
-                        <a href="/" target="_blank" rel="noopener" className="btn btn-ghost btn-sm">
-                            <Icon name="external" size={16} />
-                            Zobacz stronę
-                        </a>
-                        <RefreshButton onClick={reload} loading={loading} />
-                    </>
-                }
-            />
-
-            <TaglineForm />
-
-            <form key={editing ? `edit-${editing.id}` : 'new'} ref={formRef} className={ui.block} onSubmit={submit}>
-                <h2 className={ui.blockTitle}>{editing ? `Edycja: ${editing.title}` : 'Nowy link'}</h2>
+        <Modal title={editing ? `Edytuj: ${editing.title}` : 'Nowy link'} wide dirty={icon !== savedIcon} onClose={onClose}>
+            <form className={ui.form} onSubmit={submit}>
                 <fieldset className={ui.fieldset}>
                     <legend>Ikona</legend>
                     <div className={styles.iconGrid}>
@@ -179,24 +124,73 @@ export function HomeSettingsView() {
                         <input type="checkbox" name="opens_new_tab" defaultChecked={!!editing?.opens_new_tab} /> Otwiera się w nowej karcie
                     </label>
                 </div>
-                <div className={ui.formActions}>
-                    <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Icon name={editing ? 'check' : 'plus'} size={20} />
-                        {busy ? 'Zapisywanie...' : editing ? 'Zapisz link' : 'Dodaj link'}
-                    </button>
-                    {editing && (
-                        <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>
-                            Anuluj edycję
-                        </button>
-                    )}
-                </div>
+                <FormEnd busy={busy} error={error} icon={editing ? 'check' : 'plus'} label={editing ? 'Zapisz link' : 'Dodaj link'} />
             </form>
+        </Modal>
+    );
+}
+
+export function HomeSettingsView() {
+    const { data, error, loading, reload } = useResource<{ links: BioLink[] }>('/api/admin/bio-links', LOGIN);
+    const { toast, confirm } = useFeedback();
+    /** null = okno zamknięte. */
+    const [open, setOpen] = useState<BioLink | 'new' | 'tagline' | null>(null);
+
+    async function run(link: BioLink, kind: 'toggle' | 'reset' | 'delete') {
+        if (kind === 'delete') {
+            const ok = await confirm({ title: `Usunąć link „${link.title}”?`, confirmLabel: 'Usuń link', danger: true });
+            if (!ok) return;
+        }
+        if (kind === 'reset') {
+            const ok = await confirm({ title: `Wyzerować licznik „${link.title}”?`, body: `Teraz: ${link.click_count}.`, confirmLabel: 'Wyzeruj' });
+            if (!ok) return;
+        }
+        const url =
+            kind === 'delete'
+                ? `/api/admin/bio-links/${link.id}`
+                : `/api/admin/bio-links/${link.id}/${kind === 'toggle' ? 'toggle' : 'reset-clicks'}`;
+        const method = kind === 'delete' ? 'DELETE' : kind === 'toggle' ? 'PATCH' : 'POST';
+        const result = await api(url, { method, loginPath: LOGIN });
+        toast(result.data.message || 'Gotowe.', result.ok ? 'ok' : 'error');
+        if (result.ok) {
+            void reload();
+            notifyPanelChanged();
+        }
+    }
+
+    function saved(message: string) {
+        setOpen(null);
+        toast(message);
+        void reload();
+        notifyPanelChanged();
+    }
+
+    return (
+        <>
+            <PanelHeader
+                title="Strona główna"
+                description="Podpis pod nazwą i lista dużych linków. Kolejność: mniejsza liczba jest wyżej."
+                actions={
+                    <>
+                        <AddButton onClick={() => setOpen('new')}>Nowy link</AddButton>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen('tagline')}>
+                            <Icon name="pencil" size={16} />
+                            Podpis pod nazwą
+                        </button>
+                        <a href="/" target="_blank" rel="noopener" className="btn btn-ghost btn-sm">
+                            <Icon name="external" size={16} />
+                            Zobacz stronę
+                        </a>
+                        <RefreshButton onClick={reload} loading={loading} />
+                    </>
+                }
+            />
 
             {error && <LoadError message={error} onRetry={reload} />}
 
             {data &&
                 (data.links.length === 0 ? (
-                    <Empty>Strona główna nie ma linków. Dodaj pierwszy powyżej.</Empty>
+                    <Empty>Strona główna nie ma linków. Dodaj pierwszy przyciskiem „Nowy link”.</Empty>
                 ) : (
                     <ul role="list" className={ui.list}>
                         {data.links.map(link => (
@@ -216,7 +210,7 @@ export function HomeSettingsView() {
                                     </Tag>
                                 </div>
                                 <div className={ui.actions}>
-                                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => edit(link)}>
+                                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(link)}>
                                         <Icon name="pencil" size={16} />
                                         Edytuj
                                     </button>
@@ -237,6 +231,9 @@ export function HomeSettingsView() {
                         ))}
                     </ul>
                 ))}
+
+            {open === 'tagline' && <TaglineDialog onClose={() => setOpen(null)} onDone={saved} />}
+            {open && open !== 'tagline' && <LinkDialog editing={open === 'new' ? null : open} onClose={() => setOpen(null)} onDone={saved} />}
         </>
     );
 }

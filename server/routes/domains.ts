@@ -18,10 +18,12 @@ import {
     listClients,
     listDomains,
     logEvent,
+    mailDateChange,
+    rememberUndo,
     saveDomainSettings,
     setExpiry,
-    setWhois,
     takenDomains,
+    undoExtend,
     updateDomain,
     type DomainRecord
 } from '@/lib/domains/store';
@@ -150,6 +152,8 @@ domainsRouter.patch(
         const fields = checked(domainInput(req.body));
         if ((await takenDomains([domain], current.id)).length) throw new InputError('Ta domena już jest na liście.', 409);
         await updateDomain(current, domain, await clientId(req.body.client_id), client, fields);
+        // Poczta potrafi odpowiadać kilka sekund, a panel nie musi na nią czekać.
+        if (domain === current.domain) void mailDateChange(current.id, current.expires_on, 'panel');
         const recheck = fields.whois_enabled && (domain !== current.domain || (!fields.expires_on && !current.registry_expires_on));
         res.json({ message: 'Zapisano zmiany.', ids: recheck ? [current.id] : [] });
     })
@@ -168,9 +172,10 @@ domainsRouter.delete(
 
 const MAX_AMOUNT_MESSAGE = 'Kwota to liczba, np. 120 albo 99,50.';
 
-async function addPayment(domain: DomainRecord, amount: number, paidOn: string, paidUntil: string, note: string): Promise<void> {
-    await execute('INSERT INTO domain_payments (domain_id, amount, paid_on, paid_until, note) VALUES (?, ?, ?, ?, ?)', [domain.id, amount, paidOn, paidUntil, note]);
+async function addPayment(domain: DomainRecord, amount: number, paidOn: string, paidUntil: string, note: string): Promise<number> {
+    const { insertId } = await execute('INSERT INTO domain_payments (domain_id, amount, paid_on, paid_until, note) VALUES (?, ?, ?, ?, ?)', [domain.id, amount, paidOn, paidUntil, note]);
     await logEvent(domain.id, 'payment', `Wpłata ${formatPrice(amount)}, opłacone do ${formatDay(paidUntil)}.`);
+    return insertId;
 }
 
 domainsRouter.post(
@@ -195,13 +200,25 @@ domainsRouter.post(
         if (paid === undefined) throw new InputError(MAX_AMOUNT_MESSAGE);
 
         await setExpiry(current.id, target, registry ? 'whois' : 'manual', registry ? `Przyjęto datę z rejestru: ${formatDay(target)}.` : `Ustawiono termin na ${formatDay(target)}.`);
-        if (paid !== null) await addPayment(current, paid, warsawDay(), target, '');
+        const payment = paid === null ? null : await addPayment(current, paid, warsawDay(), target, '');
+        await rememberUndo(current, target, payment);
+        void mailDateChange(current.id, current.expires_on, 'panel');
         // Świeży wynik z rejestru od razu pokaże, czy domena jest tam przedłużona.
         const { whois } = await getDomainSettings();
         res.json({
             message: `${current.name}: termin ${formatDay(target)}${paid !== null ? `, wpłata ${formatPrice(paid)}` : ''}.`,
             ids: whois && current.whois_enabled && !registry ? [current.id] : []
         });
+    })
+);
+
+domainsRouter.post(
+    '/:id/undo',
+    handler(async (req, res) => {
+        const current = await record(req);
+        if (!(await undoExtend(current.id))) throw new InputError('Tego przedłużenia nie da się już cofnąć. Popraw datę w edycji domeny.', 409);
+        void mailDateChange(current.id, current.expires_on, 'panel');
+        res.json({ message: `${current.name}: przedłużenie cofnięte.` });
     })
 );
 
@@ -231,21 +248,10 @@ domainsRouter.delete(
 );
 
 domainsRouter.post(
-    '/:id/whois',
-    handler(async (req, res) => {
-        const current = await record(req);
-        const enabled = req.body.enabled === true;
-        await setWhois(current.id, enabled);
-        res.json({ message: enabled ? `${current.name}: rejestr znów jest sprawdzany.` : `${current.name}: liczy się już tylko data z panelu.` });
-    })
-);
-
-domainsRouter.post(
     '/:id/check',
     handler(async (req, res) => {
         const current = await record(req);
-        // Wynik widać od razu w panelu, więc mail jest zbędny.
-        const outcome = await checkDomain(current.id, { notify: false });
+        const outcome = await checkDomain(current.id);
         if (!outcome) throw new InputError('Domena zmieniła się w trakcie sprawdzania. Odśwież listę.', 409);
         res.json(outcome);
     })
