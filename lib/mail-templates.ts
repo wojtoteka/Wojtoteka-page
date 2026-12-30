@@ -6,6 +6,8 @@
 // najbliższe systemowe odpowiedniki: Arial Black zamiast Archivo,
 // Consolas zamiast JetBrains Mono.
 
+import { CHANNELS, contactLinks, daysBetween, domainState, expiryText, formatDay, formatPrice, paymentState, type Channel, type DomainState } from '@/lib/domains/rules';
+
 const C = {
     ink: '#0b0a09',
     card: '#141210',
@@ -319,6 +321,195 @@ export function adminResetMail(username: string, newPassword: string): MailTempl
                 ${button('https://wojtoteka.ovh/panel', 'Zaloguj się')}
                 <div style="height: 20px;"></div>
                 ${notice(['Zmień to hasło zaraz po zalogowaniu.'])}`
+        })
+    };
+}
+
+// ---------- Domeny klientów ----------
+
+const DOMAINS_URL = 'https://wojtoteka.ovh/admin/domeny';
+
+/** Kolory terminu takie same jak w panelu. */
+const TONES: Record<DomainState, string> = { ok: '#6fd39b', soon: C.volt, urgent: C.ember, expired: C.ember, unknown: C.ash };
+
+export interface DomainMailItem {
+    name: string;
+    /** Adres strony (punycode). */
+    domain: string;
+    service: string;
+    client: string;
+    email: string;
+    phone: string;
+    channel: Channel;
+    price: number | null;
+    note: string;
+    registrar: string | null;
+    /** Termin, o którym jest mail. */
+    expiresOn: string;
+    today: string;
+    /** Późniejsza data z panelu, której rejestr jeszcze nie potwierdza. */
+    panelDate: string | null;
+    fromRegistry: boolean;
+    paidUntil: string | null;
+    /** Inne domeny tego samego klienta. */
+    siblings: string[];
+}
+
+function paymentText(item: DomainMailItem): string {
+    const state = paymentState(item.paidUntil, item.expiresOn);
+    if (state === 'none') return 'Nie ma zapisanej wpłaty';
+    return state === 'paid' ? `Opłacone do ${formatDay(item.paidUntil!)}` : `<b style="color: ${C.ember};">Do zapłaty</b>, poprzednia wpłata do ${formatDay(item.paidUntil!)}`;
+}
+
+/** Przycisk z ramką; żółta wyróżnia ulubiony kontakt klienta. */
+function contactButton(href: string, text: string, best: boolean): string {
+    return `<a href="${href}" style="display: inline-block; margin: 0 6px 8px 0; padding: 10px 14px; border: 1px solid ${best ? C.volt : C.lineStrong}; font-family: ${MONO}; font-size: 13px; line-height: 1.3; color: ${best ? C.volt : C.chalk}; text-decoration: none;">${text}</a>`;
+}
+
+/** Karta domeny jak w panelu: odliczanie, pasek roku, wszystkie dane i przyciski do kontaktu. */
+function domainCard(item: DomainMailItem): string {
+    const days = daysBetween(item.today, item.expiresOn);
+    const state = domainState(item.expiresOn, item.today);
+    const tone = TONES[state];
+    const expired = state === 'expired';
+    const filled = expired ? 100 : Math.min(100, Math.max(2, Math.round((days / 365) * 100)));
+    const links = contactLinks({ name: item.name, price: item.price, expires_on: item.panelDate ?? item.expiresOn, email: item.email, phone: item.phone }, item.today);
+    const rows: [string, string][] = [
+        ['Klient', escapeHtml(item.client)],
+        ['Usługa', escapeHtml(item.service)],
+        ['Płatność', paymentText(item)],
+        ['Rejestrator', escapeHtml(item.registrar)],
+        ['Skąd data', item.fromRegistry ? 'z rejestru' : 'wpisana ręcznie'],
+        ['Inne domeny', escapeHtml(item.siblings.join(', '))],
+        ['Kontakt', item.channel ? `najlepiej ${CHANNELS[item.channel]}` : ''],
+        ['Notatka', formatMultilineText(item.note)]
+    ];
+    const buttons = [
+        links.mail && contactButton(escapeHtml(links.mail), escapeHtml(item.email), item.channel === 'email'),
+        links.phone && contactButton(escapeHtml(links.phone), escapeHtml(item.phone), item.channel === 'phone'),
+        links.whatsapp && item.channel === 'whatsapp' && contactButton(escapeHtml(links.whatsapp), 'Napisz na WhatsAppie', true)
+    ].filter(Boolean);
+
+    return `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; margin: 0 0 24px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
+            <tr>
+                <td width="104" align="center" valign="middle" style="width: 104px; padding: 22px 6px; background: ${expired ? tone : C.ink}; border-right: 1px solid ${C.lineStrong};">
+                    <p style="margin: 0; font-family: ${DISPLAY}; font-size: ${days === 0 ? 26 : 36}px; font-weight: 900; line-height: 1; color: ${expired ? C.ink : tone};">${days === 0 ? 'DZIŚ' : Math.abs(days)}</p>
+                    <p style="margin: 8px 0 0; font-family: ${MONO}; font-size: 11px; line-height: 1.4; color: ${expired ? C.ink : C.ash};">${days === 0 ? 'wygasa' : `${Math.abs(days) === 1 ? 'dzień' : 'dni'}${expired ? '<br>po terminie' : ''}`}</p>
+                </td>
+                <td valign="middle" style="padding: 18px 18px;">
+                    <p style="margin: 0 0 8px; font-family: ${DISPLAY}; font-size: 20px; font-weight: 900; line-height: 1.2; word-break: break-word;"><a href="https://${item.domain}" style="color: ${C.chalk}; text-decoration: none;">${escapeHtml(item.name)}</a></p>
+                    <p style="margin: 0; font-family: ${MONO}; font-size: 14px; line-height: 1.5; color: ${C.ash};">${upperFirst(expiryText(days))}<br><span style="display: inline-block; margin-right: 12px; color: ${C.chalk}; white-space: nowrap;">${formatDay(item.expiresOn)}</span>${item.price === null ? '' : ` <b style="color: ${C.volt}; white-space: nowrap;">${formatPrice(item.price)}</b>`}</p>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="padding: 0; font-size: 0; line-height: 0;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
+                        <tr>
+                            <td width="${filled}%" height="4" style="width: ${filled}%; height: 4px; background: ${tone}; font-size: 0; line-height: 0;">&nbsp;</td>
+                            ${filled < 100 ? `<td height="4" style="height: 4px; background: ${C.line}; font-size: 0; line-height: 0;">&nbsp;</td>` : ''}
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="padding: 14px 18px 12px;">
+                    ${
+                        item.panelDate
+                            ? `<p style="margin: 4px 0 14px; padding: 10px 14px; border-left: 3px solid ${C.ember}; background: ${C.card}; font-family: ${MONO}; font-size: 13px; line-height: 1.6; color: ${C.chalk};">W panelu masz już ${formatDay(item.panelDate)}, ale rejestr tego nie potwierdza. Przedłuż domenę u rejestratora.</p>`
+                            : ''
+                    }
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
+                        ${rows
+                            .filter(([, value]) => value)
+                            .map(
+                                ([name, value]) => `
+                        <tr>
+                            <td width="104" valign="top" style="width: 104px; padding: 7px 10px 7px 0; font-family: ${MONO}; font-size: 12px; line-height: 1.6; color: ${C.ash};">${name}</td>
+                            <td valign="top" style="padding: 6px 0; font-family: ${MONO}; font-size: 14px; line-height: 1.5; color: ${C.chalk}; word-break: break-word;">${value}</td>
+                        </tr>`
+                            )
+                            .join('')}
+                    </table>
+                    ${buttons.length ? `<div style="padding: 12px 0 0;">${buttons.join('')}</div>` : ''}
+                </td>
+            </tr>
+        </table>`;
+}
+
+const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Przypomnienie: jedna domena albo zestawienie kilku, które doszły do progu tego samego dnia. */
+export function domainReminderMail(items: DomainMailItem[]): MailTemplate {
+    const [first] = items;
+    const single = items.length === 1;
+    const until = (item: DomainMailItem) => expiryText(daysBetween(item.today, item.expiresOn));
+    const firstDays = daysBetween(first.today, first.expiresOn);
+    const sum = items.reduce((total, item) => total + (item.price ?? 0), 0);
+    return {
+        subject: single ? `${first.name} ${until(first)}` : `Domeny do odnowienia (${items.length}): ${items.map(i => i.name).join(', ')}`.slice(0, 200),
+        html: layout({
+            tag: '[DOMENY]',
+            kicker: 'Przypomnienie',
+            title: single ? (firstDays < 0 ? 'Domena wygasła' : firstDays === 0 ? 'Wygasa dzisiaj' : 'Zbliża się termin') : 'Domeny do odnowienia',
+            preheader: escapeHtml(items.map(i => `${i.name}: ${until(i)}`).join(', ')),
+            body: `
+                ${single ? '' : paragraph(`Domeny z bliskim terminem: <b style="color: ${C.chalk};">${items.length}</b>${sum ? `, razem <b style="color: ${C.volt};">${formatPrice(sum)}</b>` : ''}.`)}
+                ${items.map(domainCard).join('')}
+                ${button(DOMAINS_URL, 'Otwórz panel')}
+                <div style="height: 22px;"></div>`
+        })
+    };
+}
+
+/** Rejestr pokazał nową datę: domena przedłużona albo termin się zmienił. */
+export function domainUpdatedMail(item: DomainMailItem, change: { renewed: boolean; previous: string | null; registry: string }): MailTemplate {
+    const cell = (name: string, day: string, color: string) => `
+        <td width="50%" valign="top" style="width: 50%; padding: 16px 18px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
+            <p style="margin: 0 0 6px; font-family: ${MONO}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};">${name}</p>
+            <p style="margin: 0; font-family: ${MONO}; font-size: 16px; font-weight: 700; line-height: 1.4; color: ${color};">${formatDay(day)}</p>
+        </td>`;
+    const kept = item.expiresOn !== change.registry;
+    const name = `<b style="color: ${C.chalk};">${escapeHtml(item.name)}</b>`;
+    return {
+        subject: change.renewed ? `${item.name} przedłużona do ${formatDay(change.registry)}` : `${item.name}: zmieniła się data wygaśnięcia`,
+        html: layout({
+            tag: '[DOMENY]',
+            kicker: 'Dane zaktualizowane',
+            title: change.renewed ? 'Domena przedłużona' : 'Nowa data',
+            preheader: escapeHtml(`${item.name}: ${formatDay(change.registry)}`),
+            body: `
+                ${paragraph(
+                    !change.renewed
+                        ? `Rejestr pokazuje inną datę dla ${name} niż wcześniej. Panel przyjął nową.`
+                        : `Rejestr potwierdza przedłużenie ${name}. ${kept ? `W panelu masz wpisane ${formatDay(item.expiresOn)}, więc ta data zostaje bez zmian.` : 'Data w panelu jest już aktualna.'}`
+                )}
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; margin: 0 0 24px;">
+                    <tr>${change.previous && change.previous !== change.registry ? cell('Było', change.previous, C.ash) : ''}${cell('W rejestrze', change.registry, TONES.ok)}</tr>
+                </table>
+                ${domainCard(item)}
+                ${button(DOMAINS_URL, 'Otwórz panel')}
+                <div style="height: 22px;"></div>`
+        })
+    };
+}
+
+export function domainTestMail(thresholds: number[], hour: number): MailTemplate {
+    return {
+        subject: 'Test: przypomnienia o domenach działają',
+        html: layout({
+            tag: '[DOMENY]',
+            kicker: 'Wiadomość testowa',
+            title: 'Wszystko działa',
+            preheader: 'Na ten adres będą przychodzić przypomnienia o domenach.',
+            body: `
+                ${paragraph('Na ten adres będą przychodzić przypomnienia o domenach klientów.')}
+                ${infoTable([
+                    ['Kiedy', thresholds.map(d => (d === 0 ? 'w dniu wygaśnięcia' : `${d} dni przed`.replace(/^1 dni/, '1 dzień'))).join(', ')],
+                    ['Godzina', `od ${hour}:00`]
+                ])}
+                ${button(DOMAINS_URL, 'Otwórz panel')}
+                <div style="height: 22px;"></div>`
         })
     };
 }

@@ -23,6 +23,8 @@ import { announcementInput } from '@/lib/announcement-input';
 import { announcementDeleted, syncAnnouncements } from '@/lib/status-api';
 import { getServers, isConfigured as hetrixConfigured, sortMonitors } from '@/lib/hetrix';
 import { rSelectOne, royalConfigured } from '@/lib/royal/db';
+import { SOON_DAYS } from '@/lib/domains/rules';
+import { domainCounts } from '@/lib/domains/store';
 
 export const adminRouter = Router();
 
@@ -58,6 +60,7 @@ adminRouter.get('/summary', async (_req, res) => {
             urls: await count('SELECT COUNT(*) AS c FROM short_urls'),
             files: await count('SELECT COUNT(*) AS c FROM shared_files'),
             bioLinks: await count('SELECT COUNT(*) AS c FROM bio_links'),
+            ...(await domainCounts(SOON_DAYS)),
             // Otwarte zgłoszenia graczy RoyalCasino; brak bazy bota nie psuje reszty liczników.
             ...(royalConfigured()
                 ? { royalReports: await rSelectOne<{ c: number }>("SELECT COUNT(*) AS c FROM reports WHERE status = 'open'").then(r => Number(r?.c) || 0, () => undefined) }

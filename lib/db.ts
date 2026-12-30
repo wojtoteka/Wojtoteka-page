@@ -352,6 +352,69 @@ export async function initDatabase(): Promise<void> {
         await execute('ALTER TABLE shared_files ADD COLUMN preview_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER expires_at');
     }
 
+    // Domeny klientów (/admin/domeny): klient z kontaktem ma jedną albo wiele domen,
+    // a domena własny termin, cenę, wpłaty i historię.
+    await execute(`
+        CREATE TABLE IF NOT EXISTS domain_clients (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(255) NOT NULL DEFAULT '',
+            email VARCHAR(255) NOT NULL DEFAULT '',
+            phone VARCHAR(50) NOT NULL DEFAULT '',
+            channel VARCHAR(20) NOT NULL DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ${TABLE_OPTIONS}`);
+
+    // expires_on to data, której pilnuje panel, registry_expires_on to ostatnia data z rejestru (WHOIS).
+    // reminded_for i reminded_days mówią, dla jakiej daty i którego progu poszło już przypomnienie.
+    await execute(`
+        CREATE TABLE IF NOT EXISTS client_domains (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            client_id INT NOT NULL,
+            domain VARCHAR(253) NOT NULL UNIQUE,
+            service VARCHAR(100) NOT NULL DEFAULT '',
+            price DECIMAL(10,2) NULL,
+            note VARCHAR(1000) NOT NULL DEFAULT '',
+            expires_on DATE NULL,
+            date_source VARCHAR(10) NOT NULL DEFAULT 'manual',
+            whois_enabled TINYINT(1) NOT NULL DEFAULT 1,
+            registry_expires_on DATE NULL,
+            registrar VARCHAR(255) NULL,
+            check_status VARCHAR(20) NULL,
+            check_error VARCHAR(255) NULL,
+            checked_at DATETIME NULL,
+            next_check_at DATETIME NULL,
+            reminded_for DATE NULL,
+            reminded_days INT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (client_id) REFERENCES domain_clients(id),
+            INDEX idx_expires_on (expires_on),
+            INDEX idx_next_check_at (next_check_at)
+        ) ${TABLE_OPTIONS}`);
+
+    await execute(`
+        CREATE TABLE IF NOT EXISTS domain_payments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            domain_id INT NOT NULL,
+            amount DECIMAL(10,2) NOT NULL,
+            paid_on DATE NOT NULL,
+            paid_until DATE NOT NULL,
+            note VARCHAR(255) NOT NULL DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (domain_id) REFERENCES client_domains(id) ON DELETE CASCADE,
+            INDEX idx_domain (domain_id, paid_until)
+        ) ${TABLE_OPTIONS}`);
+
+    await execute(`
+        CREATE TABLE IF NOT EXISTS domain_events (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            domain_id INT NOT NULL,
+            kind VARCHAR(20) NOT NULL,
+            message VARCHAR(500) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (domain_id) REFERENCES client_domains(id) ON DELETE CASCADE,
+            INDEX idx_domain (domain_id, id)
+        ) ${TABLE_OPTIONS}`);
+
     // Pierwszy start po usunięciu gry kasuje tabele jej rankingu razem ze wszystkimi
     // wpisami. Przy kolejnych startach tabel już nie ma, więc nic się nie dzieje.
     for (const table of REMOVED_TABLES) {

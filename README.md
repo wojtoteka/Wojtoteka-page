@@ -17,6 +17,14 @@ blokady IP (formularz albo cała strona, na czas lub na stałe), ogłoszenia na 
 podstronach, krótkie linki, pliki, linki na stronie głównej, wysyłka maili, tryb konserwacji
 i statystyki odwiedzin.
 
+**Domeny klientów (`/admin/domeny`).** Terminy odnowienia, ceny, usługi, kontakty i wpłaty. Jeden klient
+może mieć kilka domen. Datę wygaśnięcia podaje rejestr (RDAP, a gdy go brak, WHOIS na porcie 43, bez kluczy API),
+każda domena jest sprawdzana raz na dobę. Rejestry, które nie ujawniają daty (np. `.eu`), wymagają wpisania jej
+ręcznie. Maile z przypomnieniem idą domyślnie 30 i 14 dni przed końcem oraz w dniu wygaśnięcia, osobny mail
+przychodzi, gdy rejestr pokaże przedłużenie. Przedłużenie w panelu nie wycisza przypomnień, dopóki rejestr
+trzyma starszą datę. Adres, progi i godzinę ustawia się w panelu, a listę można wkleić z notatnika.
+Kod: [`lib/domains/`](lib/domains), [`server/routes/domains.ts`](server/routes/domains.ts).
+
 **Bot RoyalCasino (`/admin/royal`, `/RoyalCasinoBot/ranking`).** Strona łączy się z bazą bota
 (ten sam serwer MariaDB, osobna baza, zmienne `DB_ROYAL_*` w `.env`). Publicznie: ranking graczy
 z nickami i awatarami, serwer kontra serwer, jackpot i wygrane tygodnia. W panelu: pulpit z eventami
@@ -66,14 +74,14 @@ server/                Express: nagłówki, blokady, konserwacja, limity, trasy 
   index.ts             start serwera, spina Express z Next.js
   auth.ts              odczyt i przedłużanie sesji Auth.js, powiązanie z IP i przeglądarką
   middleware.ts        limity, CSRF, sprawdzanie pochodzenia żądania
-  routes/              public.ts, admin.ts, panel.ts, resources.ts
+  routes/              public.ts, admin.ts, domains.ts, panel.ts, resources.ts
 auth.ts                konfiguracja Auth.js (logowanie admina i konta panelu)
 app/                   strony Next.js
   (v2)/                strona główna, gry, kontakt, API, skracacz, status, polityki
   (v2-system)/         budowa, wkrótce, niedostępne
   admin/, panel/       panele (logowanie + widoki chronione sesją)
 components/            komponenty React i ich style (*.module.css)
-lib/                   baza, modele, mailer, bezpieczeństwo, skracacz, pliki, gry
+lib/                   baza, modele, mailer, bezpieczeństwo, skracacz, pliki, gry, domeny klientów
 s_url/                 polityka skracacza linków
 public/                grafiki, RoyalCasinoBot, eksperymenty
 ```

@@ -1,0 +1,649 @@
+/* Domeny klientów (/admin/domeny). Kolor karty (--tone) idzie za terminem:
+   zielony spokój, żółty miesiąc, pomarańczowy dwa tygodnie, pełny pomarańcz po terminie. */
+
+.alert {
+    margin-bottom: 24px;
+}
+
+/* ---------- Kafelki: licznik i filtr w jednym ---------- */
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.tile {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 6px 8px;
+    padding: 14px 16px;
+    background: var(--graphite);
+    border: 1px solid var(--line);
+    color: var(--ash);
+    text-align: left;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.tile svg {
+    grid-area: 1 / 2;
+}
+
+.tile strong {
+    grid-area: 1 / 1;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 900;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--chalk);
+    font-variant-numeric: tabular-nums;
+}
+
+.tile span {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+}
+
+.tile[data-kind='soon'] strong {
+    color: var(--volt);
+}
+
+.tile[data-kind='expired'] strong,
+.tile[data-kind='due'] strong,
+.tile[data-kind='unknown'] strong {
+    color: var(--ember);
+}
+
+.tile:hover {
+    border-color: var(--line-strong);
+    color: var(--chalk);
+}
+
+.tile[aria-pressed='true'] {
+    border-color: var(--volt);
+    color: var(--chalk);
+}
+
+/* ---------- Karta domeny ---------- */
+
+.list {
+    display: grid;
+    gap: 12px;
+}
+
+.card {
+    --tone: #6fd39b;
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    background: var(--graphite);
+    border: 1px solid var(--line);
+    transition: border-color 0.2s ease;
+}
+
+.card:hover {
+    border-color: var(--line-strong);
+}
+
+.card[data-state='soon'] {
+    --tone: var(--volt);
+}
+
+.card[data-state='urgent'],
+.card[data-state='expired'] {
+    --tone: var(--ember);
+}
+
+.card[data-state='unknown'] {
+    --tone: var(--ash);
+}
+
+.count {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 6px;
+    padding: 16px 10px;
+    border-right: 1px solid var(--line);
+    color: var(--tone);
+    text-align: center;
+}
+
+.count strong {
+    font-family: var(--font-display);
+    font-stretch: 110%;
+    font-weight: 900;
+    font-size: 2.5rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.count span {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--ash);
+}
+
+/* Po terminie całe pole jest wypełnione, więc widać je także bez rozróżniania kolorów. */
+.card[data-state='expired'] .count {
+    background: var(--ember);
+    color: var(--ink);
+}
+
+.card[data-state='expired'] .count span {
+    color: var(--ink);
+}
+
+.body {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: 18px 20px;
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+}
+
+.name {
+    min-width: 0;
+    font-size: 1.375rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.name a {
+    text-decoration-color: transparent;
+}
+
+.name a:hover {
+    text-decoration-color: var(--volt);
+}
+
+.price {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bar {
+    display: block;
+    height: 4px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.bar > span {
+    display: block;
+    height: 100%;
+    background: var(--tone);
+    transform-origin: left;
+    transition: width 0.6s var(--ease), background-color 0.2s ease;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    font-size: 0.875rem;
+    color: var(--ash);
+}
+
+.meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.meta > span:first-child {
+    color: var(--chalk);
+}
+
+.meta svg,
+.note svg,
+.contacts svg {
+    flex: none;
+}
+
+.meta button {
+    font-weight: 500;
+    text-align: left;
+}
+
+.meta button:hover {
+    color: var(--chalk);
+}
+
+.body > :global(div):empty {
+    display: none;
+}
+
+.note {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--ember);
+    background: var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.note svg {
+    margin-top: 2px;
+}
+
+.note[data-quiet] {
+    border-left-color: var(--line-strong);
+    color: var(--ash);
+}
+
+.contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.contacts li {
+    min-width: 0;
+}
+
+.contacts a,
+.contacts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: border-color 0.15s ease;
+}
+
+.contacts a:hover {
+    border-color: var(--chalk);
+}
+
+.contacts .best {
+    border-color: var(--volt);
+}
+
+.contacts .best svg {
+    color: var(--volt);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+.iconButtons {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.iconButton {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ash);
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.iconButton:hover:not(:disabled) {
+    color: var(--chalk);
+    border-color: var(--line-strong);
+}
+
+.iconButton:disabled {
+    cursor: progress;
+}
+
+.danger:hover:not(:disabled) {
+    color: var(--ember);
+    border-color: var(--ember);
+}
+
+/* ---------- Pusta lista ---------- */
+
+.start {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    padding: clamp(24px, 5vw, 56px);
+    border: 1px dashed var(--line-strong);
+}
+
+.start > svg {
+    color: var(--volt);
+}
+
+.start h2 {
+    font-size: 1.5rem;
+    line-height: 1.15;
+}
+
+.start p {
+    max-width: 56ch;
+    color: var(--ash);
+}
+
+.skeleton {
+    height: 190px;
+    background: var(--graphite);
+    border: 1px solid var(--line);
+}
+
+/* ---------- Okna ---------- */
+
+.modal {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.modalHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.modalTitle {
+    min-width: 0;
+    font-size: 1.5rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.modalHead .iconButton {
+    margin: -6px -10px 0 0;
+}
+
+/* Części formularza: dane domeny i dane klienta stoją osobno. */
+.section {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+    padding: 0 0 22px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.section legend {
+    padding: 0;
+    margin-bottom: 14px;
+}
+
+.modal .shortArea {
+    min-height: 84px;
+}
+
+.modal .importArea {
+    min-height: 150px;
+    font-size: 0.875rem;
+}
+
+.terms {
+    display: grid;
+    gap: 8px;
+}
+
+.term {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 12px 14px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.term span {
+    margin-left: auto;
+    color: var(--ash);
+}
+
+.term:hover {
+    border-color: var(--line-strong);
+}
+
+.term:has(:checked) {
+    border-color: var(--volt);
+}
+
+.history {
+    display: grid;
+    gap: 14px;
+}
+
+.history h3 {
+    font-size: 1rem;
+}
+
+.history h3:not(:first-child) {
+    margin-top: 10px;
+}
+
+.payment,
+.event,
+.preview li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.payment {
+    align-items: center;
+}
+
+.payment strong {
+    white-space: nowrap;
+}
+
+.payment > span {
+    flex: 1;
+    min-width: 0;
+    color: var(--ash);
+    overflow-wrap: anywhere;
+}
+
+.event svg,
+.preview svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--volt);
+}
+
+.event span,
+.preview span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.event small {
+    display: block;
+    color: var(--ash);
+}
+
+.preview {
+    max-height: 260px;
+    padding-right: 6px;
+    overflow-y: auto;
+}
+
+.preview span {
+    color: var(--ash);
+}
+
+.preview strong {
+    display: block;
+    color: var(--chalk);
+}
+
+.preview [data-bad] svg,
+.preview [data-bad] strong {
+    color: var(--ember);
+}
+
+/* ---------- Ruch (globals.css wyłącza go przy prefers-reduced-motion) ---------- */
+
+.card,
+.skeleton {
+    animation: rise 0.45s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.bar > span {
+    animation: grow 0.9s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms + 150ms);
+}
+
+.skeleton {
+    animation: rise 0.45s var(--ease) both, pulse 1.4s ease-in-out 0.45s infinite alternate;
+}
+
+.spin {
+    animation: spin 0.9s linear infinite;
+}
+
+.modal[open] {
+    animation: rise 0.25s var(--ease);
+}
+
+.modal[open]::backdrop {
+    animation: fade 0.25s ease;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes grow {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes pulse {
+    to {
+        opacity: 0.5;
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+/* ---------- Telefon ---------- */
+
+@media (max-width: 720px) {
+    .tiles {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .tile {
+        grid-column: span 2;
+        padding: 12px;
+    }
+
+    .tile:nth-child(n + 4) {
+        grid-column: span 3;
+    }
+
+    .card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Licznik przechodzi z boku na górę karty. */
+    .count {
+        grid-auto-flow: column;
+        justify-content: start;
+        align-items: baseline;
+        gap: 10px;
+        padding: 12px 16px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .count strong {
+        font-size: 1.75rem;
+    }
+
+    .count span {
+        font-size: 0.8125rem;
+    }
+
+    .body {
+        padding: 16px;
+    }
+
+    .iconButtons {
+        justify-content: space-between;
+        width: 100%;
+        margin-left: 0;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+    }
+
+    /* Palec potrzebuje większego celu niż kursor. */
+    .iconButton {
+        width: 44px;
+        height: 44px;
+    }
+
+    .modal {
+        padding: 18px;
+    }
+}
+
+/* Bez tego karty czekałyby na swoje opóźnienie, choć sam ruch jest już wyłączony. */
+@media (prefers-reduced-motion: reduce) {
+    .card,
+    .skeleton,
+    .bar > span {
+        animation: none;
+    }
+}
