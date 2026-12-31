@@ -7,6 +7,7 @@ import { signOut } from 'next-auth/react';
 import { Icon, type IconName } from '@/components/Icon';
 import { api } from '@/lib/client/api';
 import { FeedbackProvider } from './Feedback';
+import { askToLeave } from './unsaved';
 import styles from './PanelShell.module.css';
 
 export interface PanelNavItem {
@@ -72,6 +73,7 @@ export function PanelShell({
     }, [pathname, counts]);
 
     async function logout() {
+        if (!(await askToLeave())) return;
         setLeaving(true);
         setLogoutError('');
         try {

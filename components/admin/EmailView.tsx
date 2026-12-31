@@ -9,6 +9,7 @@ import { REPLY_ADDRESS, replyDraft, type ReplyDraft, type ReplySource, type Repl
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
 import { LoadError, PanelHeader, ui } from '@/components/panel/ui';
+import { useUnsavedGuard } from '@/components/panel/unsaved';
 import styles from './admin.module.css';
 
 const LOGIN = '/admin/logowanie';
@@ -60,6 +61,27 @@ function ReplyView({ reply }: { reply: ReplyRef }) {
     );
 }
 
+const NOT_SENT = {
+    title: 'Wyjść bez wysyłania?',
+    body: 'Ta wiadomość nie jest jeszcze wysłana. Jeśli wyjdziesz, stracisz to, co jest w niej wpisane.',
+    confirmLabel: 'Wyjdź bez wysyłania',
+    cancelLabel: 'Wróć do pisania',
+    danger: true
+};
+
+const STILL_SENDING = {
+    title: 'Wyjść w trakcie wysyłania?',
+    body: 'Wiadomość właśnie się wysyła. Jeśli teraz wyjdziesz, nie zobaczysz, czy doszła do wszystkich.',
+    confirmLabel: 'Wyjdź',
+    cancelLabel: 'Poczekaj na wynik'
+};
+
+/** Czy w polach formularza jest coś innego niż na początku. Same spacje i puste linie się nie liczą. */
+function isEdited(form: HTMLFormElement): boolean {
+    const clean = (text: string) => text.replace(/\r\n?/g, '\n').trim();
+    return [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[name]:not([type="radio"]), textarea')].some(field => clean(field.value) !== clean(field.defaultValue));
+}
+
 function Composer({ reply, draft: initial }: { reply?: ReplyRef; draft?: ReplyDraft }) {
     const { toast } = useFeedback();
     const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -67,7 +89,12 @@ function Composer({ reply, draft: initial }: { reply?: ReplyRef; draft?: ReplyDr
     const [draft, setDraft] = useState('');
     const [html, setHtml] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [edited, setEdited] = useState(false);
     const [result, setResult] = useState<{ message: string; failed: { email: string }[] } | null>(null);
+
+    const replied = !!initial && !!result && result.failed.length === 0;
+    const unsent = !replied && (edited || !!draft.trim() || recipients.join() !== (initial?.to ?? ''));
+    useUnsavedGuard(busy ? STILL_SENDING : unsent ? NOT_SENT : null, reply ? INBOX[reply.source].href : '/admin');
 
     // Kursor od razu nad cytatem, w miejscu na odpowiedź.
     useEffect(() => {
@@ -132,11 +159,12 @@ function Composer({ reply, draft: initial }: { reply?: ReplyRef; draft?: ReplyDr
         if (initial) return;
         setRecipients([]);
         form.reset();
+        setEdited(false);
         setHtml(false);
     }
 
     // Odpowiedź wysłana: formularz znika, żeby nie wysłać jej drugi raz.
-    if (initial && reply && result && result.failed.length === 0) {
+    if (reply && replied) {
         return (
             <div className={`notice ${styles.replySent}`} role="status">
                 <p>
@@ -152,7 +180,7 @@ function Composer({ reply, draft: initial }: { reply?: ReplyRef; draft?: ReplyDr
 
     return (
         <>
-            <form className={ui.block} onSubmit={send}>
+            <form className={ui.block} onSubmit={send} onInput={event => setEdited(isEdited(event.currentTarget))}>
                 <div className={ui.grid2}>
                     <div className="field">
                         <label htmlFor="mail-from">Od (nazwa nadawcy)</label>

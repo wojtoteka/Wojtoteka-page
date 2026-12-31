@@ -9,7 +9,7 @@ import styles from './Feedback.module.css';
 
 type Toast = { id: number; text: string; kind: 'ok' | 'error' };
 
-interface ConfirmOptions {
+export interface ConfirmOptions {
     title: string;
     body?: string;
     confirmLabel: string;
