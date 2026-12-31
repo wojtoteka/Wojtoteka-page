@@ -57,9 +57,10 @@ export async function isAdminVisit(req: Request, res: Response): Promise<boolean
 
 /**
  * Next.js sam wczytuje strony na zapas i odświeża otwartą kartę (np. /status). To nie jest
- * aktywność człowieka, więc zostawiona karta nie może trzymać sesji administratora bez końca.
+ * aktywność człowieka: nie liczy się jako odwiedziny, a zostawiona karta nie trzyma sesji
+ * administratora bez końca.
  */
-function isBackgroundLoad(req: Request): boolean {
+export function isBackgroundLoad(req: Request): boolean {
     if (req.headers.rsc === undefined) return false;
     if (req.headers['next-router-prefetch'] !== undefined) return true;
     try {

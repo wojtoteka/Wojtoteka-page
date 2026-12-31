@@ -15,7 +15,7 @@ import { Message } from '@/lib/models/message';
 import { isDocsPage, isInside, isMaintenanceExempt, isUnderMaintenance } from '@/lib/maintenance';
 import { normalizeUrl } from '@/lib/request-url';
 import { ADMIN_PREVIEW_HEADER, CLIENT_IP_HEADER, sanitizeIp } from '@/lib/security';
-import { isAdminVisit } from '@/server/auth';
+import { isAdminVisit, isBackgroundLoad } from '@/server/auth';
 import { deleteExpiredShortUrls } from '@/lib/shortener';
 import { deleteExpiredFiles, ensureUploadsDir } from '@/lib/files';
 import { blockedPage } from '@/server/blocked-page';
@@ -267,7 +267,7 @@ app.use((req, res, nextFn) => {
 // ---------- Statystyki odwiedzin (tylko ścieżki istniejące w kodzie) ----------
 // Stoi za przekierowaniem folderów, żeby /folder i /folder/ nie liczyły się podwójnie.
 app.use((req, res, nextFn) => {
-    if (req.method === 'GET' && !preview && !res.locals.skipStats) {
+    if (req.method === 'GET' && !preview && !res.locals.skipStats && !isBackgroundLoad(req)) {
         const cleanPath = req.path.replace(/\/$/, '') || '/';
         if (getTrackedPaths().has(cleanPath)) {
             pool.query(

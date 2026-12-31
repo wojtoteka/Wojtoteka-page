@@ -218,26 +218,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.days {
-    display: grid;
-    grid-template-columns: repeat(30, minmax(0, 1fr));
-    align-items: end;
-    gap: 3px;
-    height: 120px;
-    padding-top: 8px;
-    border-bottom: 1px solid var(--line-strong);
-}
-
-.day {
-    background: var(--ash);
-    border-radius: 2px 2px 0 0;
-    min-height: 2px;
-}
-
-.day:hover {
-    background: var(--chalk);
-}
-
 @media (max-width: 560px) {
     .barRow {
         grid-template-columns: minmax(0, 1fr) 56px;

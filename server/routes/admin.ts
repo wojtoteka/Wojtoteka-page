@@ -9,6 +9,7 @@ import { execute, select, selectOne } from '@/lib/db';
 import { textMailHtml } from '@/lib/mail-templates';
 import { mailer } from '@/lib/mailer';
 import { REPLY_ADDRESS } from '@/lib/reply';
+import { fillDays } from '@/lib/visits';
 import { Admin } from '@/lib/models/admin';
 import { ApiKey } from '@/lib/models/api-key';
 import { ApiMessage } from '@/lib/models/api-message';
@@ -921,9 +922,12 @@ adminRouter.get('/stats/page-views', async (_req, res) => {
         for (const p of [...getTrackedPaths()].sort()) {
             if (!seen.has(p)) byPage.push({ path: p, total: 0, last_seen: null });
         }
-        const last30 = await select(
-            'SELECT date, SUM(count) AS total FROM page_views WHERE date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY date ORDER BY date ASC'
+        // Daty jako tekst: obiekt Date po drodze przez JSON cofa się o strefę czasową.
+        const days = await select<{ date: string; total: string | number }>(
+            "SELECT DATE_FORMAT(date, '%Y-%m-%d') AS date, SUM(count) AS total FROM page_views WHERE date > DATE_SUB(CURDATE(), INTERVAL 30 DAY) GROUP BY page_views.date"
         );
+        const clock = await selectOne<{ today: string }>("SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today");
+        const last30 = fillDays(days, clock!.today, 30);
         const totalRow = await selectOne<{ total: number | null }>('SELECT SUM(count) AS total FROM page_views');
         res.json({ byPage, last30, total: Number(totalRow?.total ?? 0) });
     } catch (error) {

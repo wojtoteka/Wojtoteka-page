@@ -4,11 +4,13 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icon';
 import { api } from '@/lib/client/api';
-import { formatDate, plural } from '@/lib/client/format';
+import { plural } from '@/lib/client/format';
 import { useFeedback } from '@/components/panel/Feedback';
 import { useResource } from '@/components/panel/hooks';
 import { TwoFactorSection } from '@/components/panel/TwoFactor';
 import { PanelHeader, RefreshButton, ui } from '@/components/panel/ui';
+import type { VisitDay } from '@/lib/visits';
+import { VisitsChart } from './VisitsChart';
 import styles from './admin.module.css';
 
 const LOGIN = '/admin/logowanie';
@@ -185,7 +187,8 @@ function MaintenanceForm() {
 
 interface Stats {
     byPage: { path: string; total: string | number; last_seen: string | null }[];
-    last30: { date: string; total: string | number }[];
+    /** Zawsze 30 dni, ostatni to dzisiaj. */
+    last30: VisitDay[];
     total: number;
 }
 
@@ -209,8 +212,7 @@ function PageStats() {
     const pages = (data?.byPage ?? []).map(p => ({ ...p, total: Number(p.total) }));
     const max = Math.max(1, ...pages.map(p => p.total));
     const last30 = data?.last30 ?? [];
-    const last30Total = last30.reduce((sum, d) => sum + Number(d.total), 0);
-    const dayMax = Math.max(1, ...last30.map(d => Number(d.total)));
+    const last30Total = last30.reduce((sum, d) => sum + d.total, 0);
 
     return (
         <section className={ui.block} aria-labelledby="stats-title">
@@ -235,21 +237,7 @@ function PageStats() {
                         prawdziwe podstrony, bez ciasteczek i bez danych o osobach.
                     </p>
 
-                    {last30.length > 0 && (
-                        <figure>
-                            <div className={styles.days} role="img" aria-label={`Odsłony dzień po dniu w ostatnich 30 dniach, najwięcej ${dayMax} jednego dnia`}>
-                                {last30.slice(-30).map(day => (
-                                    <div
-                                        key={day.date}
-                                        className={styles.day}
-                                        style={{ height: `${(Number(day.total) / dayMax) * 100}%` }}
-                                        title={`${formatDate(day.date)}: ${day.total}`}
-                                    />
-                                ))}
-                            </div>
-                            <figcaption className="hint">Ostatnie 30 dni, każdy słupek to jeden dzień.</figcaption>
-                        </figure>
-                    )}
+                    {last30Total > 0 && <VisitsChart days={last30} />}
 
                     <div className={styles.bars}>
                         {pages.slice(0, 30).map(page => (
