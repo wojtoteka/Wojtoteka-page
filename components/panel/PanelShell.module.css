@@ -9,6 +9,7 @@
     top: 0;
     height: 100vh;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
     gap: 24px;
     padding: 22px 16px;
@@ -108,6 +109,10 @@
     border-top: 1px solid var(--line);
     font-size: 0.9375rem;
     line-height: 1.4;
+}
+
+/* Na samym <p>, bo globalna reguła dla akapitów nadpisuje to, co odziedziczone. */
+.user p {
     overflow-wrap: anywhere;
 }
 

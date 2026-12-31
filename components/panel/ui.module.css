@@ -67,6 +67,10 @@
     gap: 18px 20px;
 }
 
+.block dd {
+    overflow-wrap: anywhere;
+}
+
 .block :global(.input),
 .block :global(.select),
 .block :global(.textarea) {
@@ -204,6 +208,7 @@
     gap: 6px 16px;
     color: var(--ash);
     font-size: 0.9375rem;
+    overflow-wrap: anywhere;
 }
 
 .meta a {

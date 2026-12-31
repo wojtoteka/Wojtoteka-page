@@ -2,9 +2,10 @@
 // etykiety w nawiasach jak [KONTAKT] i wielkie tytuły wersalikami.
 //
 // Klienty pocztowe nie wczytują fontów ze strony ani zewnętrznego CSS,
-// więc wszystko jest w atrybutach style, układ na tabelach, a fonty to
-// najbliższe systemowe odpowiedniki: Arial Black zamiast Archivo,
-// Consolas zamiast JetBrains Mono.
+// więc wszystko jest w atrybutach style, a układ na tabelach.
+// Tytuły to Arial Black (zamiast Archivo), a reszta zwykła czcionka bezszeryfowa.
+// Czcionka maszynowa jest tylko w hasłach i kodach: bez Consolas komputer bierze
+// Courier New, który na ciemnym tle jest za cienki do czytania.
 
 import { CHANNELS, contactLinks, daysBetween, domainState, expiryText, formatDay, formatPrice, paymentState, type Channel, type DomainState } from '@/lib/domains/rules';
 
@@ -12,7 +13,9 @@ const C = {
     ink: '#0b0a09',
     card: '#141210',
     chalk: '#efe9df',
-    ash: '#8b867e',
+    text: '#d8d2c7',
+    /** Jaśniejszy niż na stronie, bo w poczcie opisy są drobne. */
+    ash: '#b8b2a7',
     volt: '#f4d33c',
     ember: '#ff5b1f',
     line: '#26231f',
@@ -20,7 +23,9 @@ const C = {
 };
 
 const DISPLAY = "'Arial Black', 'Archivo Black', Impact, 'Helvetica Neue', Arial, sans-serif";
-const MONO = "Consolas, 'JetBrains Mono', Menlo, 'Courier New', monospace";
+const FONT = "'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+/** Tylko hasła i kody: tu każdy znak musi się różnić (0 i O, l i 1). */
+const MONO = "Consolas, Menlo, 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New', monospace";
 
 export interface MailTemplate {
     subject: string;
@@ -37,8 +42,34 @@ export function escapeHtml(value: unknown): string {
         .replace(/'/g, '&#39;');
 }
 
+/**
+ * Adresy, które programy pocztowe same zamieniają na linki: strona, email albo sama domena.
+ * Długości mają granice, bo treść pisze ktoś obcy: bez nich bardzo długi tekst zająłby serwer na długo.
+ */
+const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>"']{1,2000}|(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,6}|(?<![\p{L}\d.-])(?:[\p{L}\d-]{1,63}\.){1,6}(?:pl|eu|com|net|org|info|ovh|dev|app|io|shop|store|online|site)(?![\p{L}\d-])/giu;
+
+/**
+ * Tekst do maila z adresami jako naszymi linkami. Zostawiony sam sobie adres Gmail
+ * zamienia na własny, niebieski link, którego na ciemnym tle prawie nie widać.
+ */
+export function mailText(value: unknown, linkStyle = `color: ${C.volt}; text-decoration: underline;`): string {
+    const text = String(value ?? '');
+    let html = '';
+    let end = 0;
+    for (const match of text.matchAll(ADDRESS)) {
+        const address = match[0].replace(/[.,;:!?)\]]+$/, '');
+        const href = /^https?:/i.test(address) ? address : address.includes('@') && !/^www\./i.test(address) ? `mailto:${address}` : `https://${address}`;
+        html += `${escapeHtml(text.slice(end, match.index))}<a href="${escapeHtml(href)}" style="${linkStyle}">${escapeHtml(address)}</a>`;
+        end = match.index + address.length;
+    }
+    return html + escapeHtml(text.slice(end));
+}
+
+/** To samo, ale adres wygląda jak zwykły tekst obok: do danych, a nie do klikania. */
+const plainText = (value: unknown) => mailText(value, 'color: inherit; text-decoration: none;');
+
 export function formatMultilineText(value: unknown): string {
-    return escapeHtml(value).replace(/\n/g, '<br>');
+    return mailText(value).replace(/\n/g, '<br>');
 }
 
 /** Mail pisany w panelu zwykłym tekstem: wiersze z „>” na początku stają się cytatem z kreską, jak w poczcie. */
@@ -59,16 +90,21 @@ export function textMailHtml(text: string): string {
         .join('');
 }
 
-const now = () => escapeHtml(new Date().toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw' }));
+const now = () => escapeHtml(new Date().toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'short' }));
 
 // ---------- Klocki ----------
 
 /** Mała etykieta jak na stronie: żółty znacznik w nawiasie i szary opis. */
 function label(tag: string, text: string): string {
-    return `<p style="margin: 0; font-family: ${MONO}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};"><b style="color: ${C.volt}; font-weight: 700;">${tag}</b>&nbsp;&nbsp;${text}</p>`;
+    return `<p style="margin: 0; font-family: ${FONT}; font-size: 14px; line-height: 1.5; color: ${C.ash};"><b style="color: ${C.volt}; font-weight: 700; letter-spacing: 1px;">${tag}</b>&nbsp;&nbsp;${text}</p>`;
 }
 
-/** Tabela z danymi: etykieta wersalikami nad wartością, cienka linia między wierszami. */
+/** Podpis nad wartością albo polem. */
+function caption(text: string, gap = 10): string {
+    return `<p style="margin: 0 0 ${gap}px; font-family: ${FONT}; font-size: 14px; line-height: 1.4; color: ${C.ash};">${text}</p>`;
+}
+
+/** Tabela z danymi: podpis nad wartością, cienka linia między wierszami. */
 function infoTable(rows: [string, string | null | undefined][]): string {
     const cells = rows
         .filter(([, value]) => value !== null && value !== undefined && value !== '')
@@ -76,8 +112,8 @@ function infoTable(rows: [string, string | null | undefined][]): string {
             ([name, value]) => `
             <tr>
                 <td style="padding: 14px 0; border-bottom: 1px solid ${C.line};">
-                    <p style="margin: 0 0 4px; font-family: ${MONO}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};">${name}</p>
-                    <p style="margin: 0; font-family: ${MONO}; font-size: 15px; line-height: 1.5; color: ${C.chalk}; word-break: break-word;">${value}</p>
+                    ${caption(name, 3)}
+                    <p style="margin: 0; font-family: ${FONT}; font-size: 17px; line-height: 1.5; color: ${C.chalk}; word-break: break-word;">${value}</p>
                 </td>
             </tr>`
         )
@@ -89,15 +125,15 @@ function infoTable(rows: [string, string | null | undefined][]): string {
 function textBlock(title: string, content: string): string {
     if (!content) return '';
     return `
-        <p style="margin: 0 0 10px; font-family: ${MONO}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};">${title}</p>
-        <div style="margin: 0 0 28px; padding: 18px 20px; background: ${C.ink}; border-left: 3px solid ${C.volt}; font-family: ${MONO}; font-size: 15px; line-height: 1.7; color: ${C.chalk}; word-break: break-word;">${content}</div>`;
+        ${caption(title)}
+        <div style="margin: 0 0 28px; padding: 18px 20px; background: ${C.ink}; border-left: 3px solid ${C.volt}; font-family: ${FONT}; font-size: 16px; line-height: 1.7; color: ${C.chalk}; word-break: break-word;">${content}</div>`;
 }
 
 /** Ramka z ostrzeżeniem albo wskazówką. */
 function notice(lines: string[], tone: 'ember' | 'volt' = 'ember'): string {
     const color = tone === 'ember' ? C.ember : C.volt;
     const body = lines
-        .map((line, i) => `<p style="margin: ${i ? '8px' : '0'} 0 0; font-family: ${MONO}; font-size: 14px; line-height: 1.6; color: ${i ? C.ash : C.chalk};">${line}</p>`)
+        .map((line, i) => `<p style="margin: ${i ? '8px' : '0'} 0 0; font-family: ${FONT}; font-size: 16px; line-height: 1.6; color: ${i ? C.text : C.chalk};">${line}</p>`)
         .join('');
     return `<div style="margin: 0 0 28px; padding: 16px 20px; border: 1px solid ${C.line}; border-left: 3px solid ${color};">${body}</div>`;
 }
@@ -108,7 +144,7 @@ function codeBox(code: string, size = 40): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 28px;">
             <tr>
                 <td align="center" style="padding: 26px 16px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
-                    <span style="font-family: ${MONO}; font-size: ${size}px; font-weight: 700; letter-spacing: ${Math.round(size / 5)}px; color: ${C.volt}; word-break: break-all;">${code}</span>
+                    <span style="font-family: ${MONO}; font-size: ${size}px; font-weight: 700; letter-spacing: ${Math.round(size / 8)}px; color: ${C.volt}; word-break: break-all;">${code}</span>
                 </td>
             </tr>
         </table>`;
@@ -120,14 +156,14 @@ function button(href: string, text: string): string {
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 8px;">
             <tr>
                 <td style="background: ${C.volt};">
-                    <a href="${href}" style="display: inline-block; padding: 15px 26px; font-family: ${MONO}; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: ${C.ink}; text-decoration: none;">${text}&nbsp;&nbsp;&rarr;</a>
+                    <a href="${href}" style="display: inline-block; padding: 15px 26px; font-family: ${FONT}; font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: ${C.ink}; text-decoration: none;">${text}&nbsp;&nbsp;&rarr;</a>
                 </td>
             </tr>
         </table>`;
 }
 
 function paragraph(html: string): string {
-    return `<p style="margin: 0 0 24px; font-family: ${MONO}; font-size: 15px; line-height: 1.7; color: ${C.ash};">${html}</p>`;
+    return `<p style="margin: 0 0 24px; font-family: ${FONT}; font-size: 16px; line-height: 1.65; color: ${C.text}; word-break: break-word;">${html}</p>`;
 }
 
 const link = (href: string, text: string) => `<a href="${href}" style="color: ${C.volt}; text-decoration: underline;">${text}</a>`;
@@ -145,7 +181,9 @@ function layout(opts: { tag: string; kicker: string; title: string; preheader: s
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="supported-color-schemes" content="dark">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
 <title>${escapeHtml(opts.title)}</title>
+<style>a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }</style>
 </head>
 <body style="margin: 0; padding: 0; background: ${C.ink};">
 <div style="display: none; max-height: 0; overflow: hidden; opacity: 0;">${opts.preheader}</div>
@@ -158,22 +196,22 @@ function layout(opts: { tag: string; kicker: string; title: string; preheader: s
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                             <tr>
                                 <td style="font-family: ${DISPLAY}; font-size: 16px; font-weight: 900; letter-spacing: 1px; color: ${C.chalk};">WOJTOTEKA</td>
-                                <td align="right" style="font-family: ${MONO}; font-size: 11px; letter-spacing: 2px; color: ${C.ash};">${now()}</td>
+                                <td align="right" style="font-family: ${FONT}; font-size: 14px; white-space: nowrap; color: ${C.ash};">${now()}</td>
                             </tr>
                         </table>
                     </td>
                 </tr>
                 <tr>
-                    <td style="background: ${C.card}; border: 1px solid ${C.line}; border-top: 3px solid ${C.volt}; padding: 34px 30px 10px;">
+                    <td style="background: ${C.card}; border: 1px solid ${C.line}; border-top: 3px solid ${C.volt}; padding: 30px 20px 8px;">
                         ${label(opts.tag, opts.kicker)}
-                        <h1 style="margin: 16px 0 28px; font-family: ${DISPLAY}; font-size: 34px; font-weight: 900; line-height: 1.05; letter-spacing: -0.5px; color: ${C.chalk};">${escapeHtml(first)}${rest.length ? ` <span style="color: ${C.volt};">${escapeHtml(rest.join(' '))}</span>` : ''}</h1>
+                        <h1 style="margin: 14px 0 24px; font-family: ${DISPLAY}; font-size: 28px; font-weight: 900; line-height: 1.15; color: ${C.chalk}; word-break: break-word;">${escapeHtml(first)}${rest.length ? ` <span style="color: ${C.volt};">${escapeHtml(rest.join(' '))}</span>` : ''}</h1>
                         ${opts.body}
                     </td>
                 </tr>
                 <tr>
                     <td style="padding: 22px 4px 0;">
-                        <p style="margin: 0 0 6px; font-family: ${MONO}; font-size: 12px; line-height: 1.6; color: ${C.ash};">Ten mail został wysłany automatycznie, nie odpowiadaj na niego.</p>
-                        <p style="margin: 0; font-family: ${MONO}; font-size: 12px; letter-spacing: 1px; color: ${C.ash};">${link('https://wojtoteka.ovh', 'wojtoteka.ovh')}</p>
+                        <p style="margin: 0 0 6px; font-family: ${FONT}; font-size: 14px; line-height: 1.6; color: ${C.ash};">Ten mail został wysłany automatycznie, nie odpowiadaj na niego.</p>
+                        <p style="margin: 0; font-family: ${FONT}; font-size: 14px; line-height: 1.6; color: ${C.ash};">${link('https://wojtoteka.ovh', 'wojtoteka.ovh')}</p>
                     </td>
                 </tr>
             </table>
@@ -225,9 +263,9 @@ export function contactMail(data: ContactNotification): MailTemplate {
             preheader: escapeHtml(`${data.name || 'Ktoś'}: ${data.subject || 'bez tematu'}`),
             body: `
                 ${infoTable([
-                    ['Od', escapeHtml(data.name || 'Brak danych')],
+                    ['Od', plainText(data.name || 'Brak danych')],
                     ['Email', email ? mailto(email) : 'Brak danych'],
-                    ['Temat', escapeHtml(data.subject || 'Bez tematu')],
+                    ['Temat', plainText(data.subject || 'Bez tematu')],
                     ['Adres IP', escapeHtml(data.ip || 'Brak danych')]
                 ])}
                 ${textBlock('Treść', formatMultilineText(data.message))}
@@ -238,7 +276,7 @@ export function contactMail(data: ContactNotification): MailTemplate {
 }
 
 export function apiMessageMail(data: ApiMessageNotification, inboxNameRaw: string): MailTemplate {
-    const inbox = escapeHtml(inboxNameRaw);
+    const inbox = plainText(inboxNameRaw);
     const email = escapeHtml(data.email || '');
     return {
         subject: `Nowa wiadomość: ${inboxNameRaw}`,
@@ -250,10 +288,10 @@ export function apiMessageMail(data: ApiMessageNotification, inboxNameRaw: strin
             body: `
                 ${paragraph(`Do skrzynki <b style="color: ${C.chalk};">${inbox}</b> dotarła nowa wiadomość.`)}
                 ${infoTable([
-                    ['Od', escapeHtml(data.name)],
+                    ['Od', plainText(data.name)],
                     ['Email', email ? mailto(email) : null],
                     ['Telefon', escapeHtml(data.phone)],
-                    ['Temat', escapeHtml(data.subject)],
+                    ['Temat', plainText(data.subject)],
                     ['Adres IP', escapeHtml(data.ip_address || 'Brak danych')]
                 ])}
                 ${data.message ? textBlock('Treść', formatMultilineText(data.message)) : ''}
@@ -274,11 +312,11 @@ export function failedLoginMail(data: FailedLoginAlert): MailTemplate {
             body: `
                 ${paragraph('Ktoś pięć razy podał złe hasło, więc konto zostało zablokowane.')}
                 ${infoTable([
-                    ['Konto', escapeHtml(data.accountIdentifier)],
+                    ['Konto', plainText(data.accountIdentifier)],
                     ['Typ konta', escapeHtml(data.accountType)],
                     ['Adres IP', escapeHtml(data.ip)],
                     ['Lokalizacja', escapeHtml(data.location || 'Nieznana')],
-                    ['Dostawca internetu', escapeHtml(data.isp || 'Nieznany')]
+                    ['Dostawca internetu', plainText(data.isp || 'Nieznany')]
                 ])}
                 ${notice(['Blokada trwa 15 minut.', 'Jeśli to nie były Twoje próby, zmień hasło zaraz po odblokowaniu konta.'])}`
         })
@@ -294,7 +332,7 @@ export function resetCodeMail(code: string, username: string): MailTemplate {
             title: 'Twój kod',
             preheader: `Kod do zmiany hasła: ${escapeHtml(code)}. Ważny 10 minut.`,
             body: `
-                ${paragraph(`Ktoś poprosił o zmianę hasła do konta <b style="color: ${C.chalk};">${escapeHtml(username)}</b>. Wpisz ten kod w panelu:`)}
+                ${paragraph(`Ktoś poprosił o zmianę hasła do konta <b style="color: ${C.chalk};">${plainText(username)}</b>. Wpisz ten kod w panelu:`)}
                 ${codeBox(escapeHtml(code))}
                 ${notice(['Kod jest ważny 10 minut.', 'Jeśli to nie Ty, zignoruj ten mail. Hasło się nie zmieni.'], 'volt')}`
         })
@@ -312,12 +350,12 @@ export function newAccountMail(email: string, username: string, password: string
             body: `
                 ${paragraph('Masz nowe konto w panelu, w którym odczytasz wiadomości ze swojej skrzynki.')}
                 ${infoTable([
-                    ['Nazwa użytkownika', escapeHtml(username)],
-                    ['Login (email)', escapeHtml(email)],
-                    ['Przypisana skrzynka', escapeHtml(apiKeyName || 'Brak przypisania')]
+                    ['Nazwa użytkownika', plainText(username)],
+                    ['Przypisana skrzynka', plainText(apiKeyName || 'Brak przypisania')],
+                    ['Login (email)', plainText(email)]
                 ])}
-                <p style="margin: 0 0 10px; font-family: ${MONO}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};">Hasło</p>
-                ${codeBox(escapeHtml(password), 22)}
+                ${caption('Hasło')}
+                ${codeBox(escapeHtml(password), 24)}
                 ${button('https://wojtoteka.ovh/panel', 'Zaloguj się')}
                 <div style="height: 20px;"></div>
                 ${notice(['Zmień hasło po pierwszym zalogowaniu.', 'Logujesz się adresem email.'], 'volt')}`
@@ -334,8 +372,8 @@ export function adminResetMail(username: string, newPassword: string): MailTempl
             title: 'Nowe hasło',
             preheader: 'Administrator ustawił nowe hasło do Twojego konta.',
             body: `
-                ${paragraph(`Administrator zresetował hasło do konta <b style="color: ${C.chalk};">${escapeHtml(username)}</b>. Nowe hasło:`)}
-                ${codeBox(escapeHtml(newPassword), 22)}
+                ${paragraph(`Administrator zresetował hasło do konta <b style="color: ${C.chalk};">${plainText(username)}</b>. Nowe hasło:`)}
+                ${codeBox(escapeHtml(newPassword), 24)}
                 ${button('https://wojtoteka.ovh/panel', 'Zaloguj się')}
                 <div style="height: 20px;"></div>
                 ${notice(['Zmień to hasło zaraz po zalogowaniu.'])}`
@@ -379,7 +417,7 @@ function paymentText(item: DomainMailItem): string {
 
 /** Przycisk z ramką; żółta wyróżnia ulubiony kontakt klienta. */
 function contactButton(href: string, text: string, best: boolean): string {
-    return `<a href="${href}" style="display: inline-block; margin: 0 6px 8px 0; padding: 10px 14px; border: 1px solid ${best ? C.volt : C.lineStrong}; font-family: ${MONO}; font-size: 13px; line-height: 1.3; color: ${best ? C.volt : C.chalk}; text-decoration: none;">${text}</a>`;
+    return `<a href="${href}" style="display: inline-block; margin: 0 6px 8px 0; padding: 10px 14px; border: 1px solid ${best ? C.volt : C.lineStrong}; font-family: ${FONT}; font-size: 15px; line-height: 1.3; color: ${best ? C.volt : C.chalk}; text-decoration: none; word-break: break-word;">${text}</a>`;
 }
 
 /** Karta domeny jak w panelu: odliczanie, pasek roku, wszystkie dane i przyciski do kontaktu. */
@@ -391,12 +429,12 @@ function domainCard(item: DomainMailItem): string {
     const filled = expired ? 100 : Math.min(100, Math.max(2, Math.round((days / 365) * 100)));
     const links = contactLinks({ name: item.name, price: item.price, expires_on: item.expiresOn, email: item.email, phone: item.phone }, item.today);
     const rows: [string, string][] = [
-        ['Klient', escapeHtml(item.client)],
-        ['Usługa', escapeHtml(item.service)],
+        ['Klient', plainText(item.client)],
+        ['Usługa', plainText(item.service)],
         ['Płatność', paymentText(item)],
-        ['Rejestrator', escapeHtml(item.registrar)],
+        ['Rejestrator', plainText(item.registrar)],
         ['Skąd data', item.fromRegistry ? 'z rejestru' : 'wpisana ręcznie'],
-        ['Inne domeny', escapeHtml(item.siblings.join(', '))],
+        ['Inne domeny', plainText(item.siblings.join(', '))],
         ['Kontakt', item.channel ? `najlepiej ${CHANNELS[item.channel]}` : ''],
         ['Notatka', formatMultilineText(item.note)]
     ];
@@ -410,13 +448,13 @@ function domainCard(item: DomainMailItem): string {
     return `
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; margin: 0 0 24px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
             <tr>
-                <td width="104" align="center" valign="middle" style="width: 104px; padding: 22px 6px; background: ${expired ? tone : C.ink}; border-right: 1px solid ${C.lineStrong};">
+                <td width="88" align="center" valign="middle" style="width: 88px; padding: 22px 6px; background: ${expired ? tone : C.ink}; border-right: 1px solid ${C.lineStrong};">
                     <p style="margin: 0; font-family: ${DISPLAY}; font-size: ${days === 0 ? 26 : 36}px; font-weight: 900; line-height: 1; color: ${expired ? C.ink : tone};">${days === 0 ? 'DZIŚ' : Math.abs(days)}</p>
-                    <p style="margin: 8px 0 0; font-family: ${MONO}; font-size: 11px; line-height: 1.4; color: ${expired ? C.ink : C.ash};">${days === 0 ? 'wygasa' : `${Math.abs(days) === 1 ? 'dzień' : 'dni'}${expired ? '<br>po terminie' : ''}`}</p>
+                    <p style="margin: 8px 0 0; font-family: ${FONT}; font-size: 14px; line-height: 1.4; color: ${expired ? C.ink : C.ash};">${days === 0 ? 'wygasa' : `${Math.abs(days) === 1 ? 'dzień' : 'dni'}${expired ? '<br>po terminie' : ''}`}</p>
                 </td>
-                <td valign="middle" style="padding: 18px 18px;">
+                <td valign="middle" style="padding: 18px 14px;">
                     <p style="margin: 0 0 8px; font-family: ${DISPLAY}; font-size: 20px; font-weight: 900; line-height: 1.2; word-break: break-word;"><a href="https://${item.domain}" style="color: ${C.chalk}; text-decoration: none;">${escapeHtml(item.name)}</a></p>
-                    <p style="margin: 0; font-family: ${MONO}; font-size: 14px; line-height: 1.5; color: ${C.ash};">${upperFirst(expiryText(days))}<br><span style="display: inline-block; margin-right: 12px; color: ${C.chalk}; white-space: nowrap;">${formatDay(item.expiresOn)}</span>${item.price === null ? '' : ` <b style="color: ${C.volt}; white-space: nowrap;">${formatPrice(item.price)}</b>`}</p>
+                    <p style="margin: 0; font-family: ${FONT}; font-size: 16px; line-height: 1.5; color: ${C.text};">${upperFirst(expiryText(days))}<br><span style="display: inline-block; margin-right: 10px; color: ${C.chalk}; white-space: nowrap;">${formatDay(item.expiresOn)}</span>${item.price === null ? '' : ` <b style="color: ${C.volt}; white-space: nowrap;">${formatPrice(item.price)}</b>`}</p>
                 </td>
             </tr>
             <tr>
@@ -430,15 +468,15 @@ function domainCard(item: DomainMailItem): string {
                 </td>
             </tr>
             <tr>
-                <td colspan="2" style="padding: 14px 18px 12px;">
+                <td colspan="2" style="padding: 14px 14px 12px;">
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
                         ${rows
                             .filter(([, value]) => value)
                             .map(
                                 ([name, value]) => `
                         <tr>
-                            <td width="104" valign="top" style="width: 104px; padding: 7px 10px 7px 0; font-family: ${MONO}; font-size: 12px; line-height: 1.6; color: ${C.ash};">${name}</td>
-                            <td valign="top" style="padding: 6px 0; font-family: ${MONO}; font-size: 14px; line-height: 1.5; color: ${C.chalk}; word-break: break-word;">${value}</td>
+                            <td width="88" valign="top" style="width: 88px; padding: 7px 10px 7px 0; font-family: ${FONT}; font-size: 14px; line-height: 1.6; color: ${C.ash};">${name}</td>
+                            <td valign="top" style="padding: 6px 0; font-family: ${FONT}; font-size: 16px; line-height: 1.5; color: ${C.chalk}; word-break: break-word;">${value}</td>
                         </tr>`
                             )
                             .join('')}
@@ -477,12 +515,12 @@ export function domainReminderMail(items: DomainMailItem[]): MailTemplate {
 /** Termin w panelu się zmienił: rejestr pokazał nową datę albo ktoś wpisał ją ręcznie. */
 export function domainUpdatedMail(item: DomainMailItem, previous: string, by: 'registry' | 'panel'): MailTemplate {
     const cell = (name: string, day: string, color: string) => `
-        <td width="50%" valign="top" style="width: 50%; padding: 16px 18px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
-            <p style="margin: 0 0 6px; font-family: ${MONO}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${C.ash};">${name}</p>
-            <p style="margin: 0; font-family: ${MONO}; font-size: 16px; font-weight: 700; line-height: 1.4; color: ${color};">${formatDay(day)}</p>
+        <td width="50%" valign="top" style="width: 50%; padding: 14px 14px; background: ${C.ink}; border: 1px solid ${C.lineStrong};">
+            ${caption(name, 4)}
+            <p style="margin: 0; font-family: ${FONT}; font-size: 17px; font-weight: 700; line-height: 1.4; color: ${color};">${formatDay(day)}</p>
         </td>`;
     const later = item.expiresOn > previous;
-    const name = `<b style="color: ${C.chalk};">${escapeHtml(item.name)}</b>`;
+    const name = `<a href="https://${item.domain}" style="color: ${C.chalk}; font-weight: 700; text-decoration: none;">${escapeHtml(item.name)}</a>`;
     return {
         subject: later ? `${item.name} przedłużona do ${formatDay(item.expiresOn)}` : `${item.name}: nowy termin ${formatDay(item.expiresOn)}`,
         html: layout({

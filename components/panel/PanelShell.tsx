@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
@@ -132,7 +132,16 @@ export function PanelShell({
                         <p>
                             <span className="muted small">Zalogowano jako</span>
                             <br />
-                            <strong>{user}</strong>
+                            <strong>
+                                {/* Długi adres łamie się najpierw przed „@”, a nie w środku słowa. */}
+                                {user.split('@').map((part, i) => (
+                                    <Fragment key={i}>
+                                        {i > 0 && <wbr />}
+                                        {i > 0 && '@'}
+                                        {part}
+                                    </Fragment>
+                                ))}
+                            </strong>
                         </p>
                         <button type="button" className="btn btn-ghost btn-sm" onClick={logout} disabled={leaving}>
                             <Icon name="logout" size={16} />
