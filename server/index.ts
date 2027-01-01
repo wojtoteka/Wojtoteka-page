@@ -9,6 +9,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import helmet from 'helmet';
 import next from 'next';
 import { pool, initDatabase, testConnection } from '@/lib/db';
+import { isAuthRequest } from '@/lib/auth/requests';
 import { clientIp } from '@/lib/client-ip';
 import { mailer } from '@/lib/mailer';
 import { Message } from '@/lib/models/message';
@@ -282,19 +283,17 @@ app.use((req, res, nextFn) => {
 app.use(express.static('public', { index: 'index.html', redirect: false }));
 
 // ---------- Auth.js (obsługuje Next.js, body nie może być wcześniej sparsowane) ----------
-// Logowanie to tylko POST na /callback/admin albo /callback/panel (dostawcy z auth.ts).
-// Inny /callback (bez dostawcy, z obcym dostawcą, GET) to skaner, a Auth.js
-// wypisywał przy każdym „InvalidProvider” z pełnym stosem wywołań.
-const AUTH_CALLBACK = /^\/callback\/(admin|panel)\/?$/;
-
+// Przepuszczamy tylko to, czego używa strona (lib/auth/requests.ts). Reszta, np.
+// /api/auth/env.js albo /callback z obcym dostawcą, to skaner, a Auth.js wypisywał
+// przy każdym „UnknownAction” albo „InvalidProvider” z pełnym stosem wywołań.
 app.use(
     '/api/auth',
     (req, res, nextFn) => {
-        if (!req.path.startsWith('/callback')) return nextFn();
-        if (req.method !== 'POST' || !AUTH_CALLBACK.test(req.path)) {
+        if (!isAuthRequest(req.method, req.path)) {
             res.status(404).type('text/plain').send('Not found');
             return;
         }
+        if (!req.path.startsWith('/callback')) return nextFn();
         limits.authCallback(req, res, nextFn);
     },
     (req, res) => {
